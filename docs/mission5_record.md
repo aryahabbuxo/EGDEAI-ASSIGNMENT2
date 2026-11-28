@@ -32,7 +32,7 @@ From the README clues, Mission 2's results, and a rehearsal in which we ran ever
 1. **int16, S = 1:** almost no difference. Quantisation noise at 16 bits is far below the speech (Mission 2: SQNR 77.6 dB on words), and the board matched NumPy within 0.000061 dB in Mission 4.
 2. **int8, S = 1:** quantisation noise is about 256 times larger (48 dB higher). It sets a floor under the quietest bands, so board values there will be **higher** than the laptop's, and `_silence` (the quietest class) will differ most.
 3. **int8, smaller S:** a smaller S lowers the noise floor, but samples louder than S clip. The loudest Team 5 clip peaks at 0.701, so S = 0.75 should not clip and S = 0.5 should clip loud words.
-4. **8 kHz without the filter:** Mission 2 found a 7,200 Hz whine that folds to 8,000 − 7,200 = **800 Hz** at 8 kHz. The board's 8 kHz features should show a large difference in the mel bands around 800 Hz.
+4. **8 kHz without the filter:** Mission 2 (`docs/mission2_record.md` §5.1) found a 7,200 Hz component that folds to 8,000 − 7,200 = **800 Hz** at 8 kHz. The board's 8 kHz features should show a large difference in the mel bands around 800 Hz.
 5. **Arithmetic part:** below 0.001 dB everywhere (the rehearsal gave at most 0.00012 dB).
 
 ---
@@ -49,7 +49,7 @@ From the README clues, Mission 2's results, and a rehearsal in which we ran ever
    | `i8_S0.5` | 16,000 | on | int8 | 0.5 | 480 / 320 / 512 | 16,000 |
    | `8k_nofilter_i16` | 8,000 | **off** | int16 | 1.0 | 240 / 160 / 256 | 16,000 |
 
-   All settings use 30 ms windows, 20 ms hops and 40 mel bands. S = 0.75 is the best fixed int8 scale for words in Mission 2.
+   All settings use 30 ms windows, 20 ms hops and 40 mel bands (the 8 kHz framing is the `fs8k_mel40` entry in `settings.py`). S = 0.75 is the best fixed int8 scale for words in Mission 2 (`docs/mission2_record.md` §5.2).
 2. `python m5_shift.py analyse`: keeps the 49 frames that lie wholly inside each clip (7,056 frames per setting), computes laptop, NumPy-on-quantised and board features for the same frames, and reports mean and worst |difference| overall, per band and per class, a class × band heat map, and the classifier.
 
 ---
@@ -88,20 +88,33 @@ From the README clues, Mission 2's results, and a rehearsal in which we ran ever
 | `i8_S0.5` | 0.84 | 0.84 | 0.78 | 0.81 | 0.67 | **0.95** |
 | `8k_nofilter_i16` | 7.88 | 8.30 | 8.36 | 7.82 | 7.66 | **10.20** |
 
-Worst single-frame difference per class for `i8_S0.5`: on 26.4, off 23.9, stop 22.8, go 22.9, _unknown 18.0, _silence 11.1 dB.
+Worst \|board − laptop\| per class, in dB:
+
+| Setting | on | off | stop | go | _unknown | _silence |
+|---|---:|---:|---:|---:|---:|---:|
+| `i16_S1` | 0.08 | 0.10 | 0.10 | 0.12 | 0.10 | 0.12 |
+| `i8_S1` | 17.0 | 14.6 | 17.0 | 14.7 | 15.6 | 16.5 |
+| `i8_S0.75` | 14.2 | 13.9 | 13.2 | 13.7 | 12.1 | 13.2 |
+| `i8_S0.5` | 26.4 | 23.9 | 22.8 | 22.9 | 18.0 | 11.1 |
+| `8k_nofilter_i16` | 54.6 | 53.3 | 53.8 | 55.4 | 54.6 | 55.0 |
 
 ### D. Per band (`results/m5_per_band.csv`, `plots/m5_diff_heatmaps.png`)
 
+The mean and worst difference for each of the 40 bands in every setting are in `results/m5_per_band.csv`; the class × band means are drawn in `plots/m5_diff_heatmaps.png`.
+
+
 - **int8:** the largest mean differences are in the low mel bands 2–6 (about 110–470 Hz; e.g. `i8_S1` band 3: 2.12 dB) and in `_silence` (heat maps). For `i8_S0.5`, bands 20–22 (about 1.7–2.4 kHz) join the top six. The worst single values are in band 2 (`i8_S1`, 17.0 dB), band 10 (`i8_S0.75`, 14.2 dB) and band 21 (`i8_S0.5`, 26.4 dB).
-- **Edge bands 0–1 (20–164 Hz) and 38–39 (6.5–8 kHz)** change little under int8 (mean 0.03–0.33 dB). On the laptop these bands are loud on average (bands 0, 1, 38, 39: −25, −35, −16, −18 dB, against about −43 dB for bands 2 and 37), and bands 38–39 contain the 7,200 Hz whine found in Mission 2.
+- **Edge bands 0–1 (20–164 Hz) and 38–39 (6.5–8 kHz)** change little under int8 (mean 0.03–0.33 dB). On the laptop these bands are loud on average (bands 0, 1, 38, 39: −25, −35, −16, −18 dB, against about −43 dB for bands 2 and 37), and bands 38–39 contain the 7,200 Hz component found in Mission 2.
 - **8 kHz without the filter:** bands 14, 15 and 16 differ most (mean 27.8, 35.6 and 29.2 dB). Band 15 is centred on **797 Hz**; 8,000 − 7,200 = 800 Hz. Band 39 (top of the 8 kHz range) is next at 21.0 dB.
 
-### E. Clipping (`clip(round(x / S × 127))` at full scale)
+### E. Clipping (samples where `round(x / S × 127)` falls outside −128…127 and is clipped)
 
-| Setting | Samples beyond full scale | Clips affected |
+| Setting | Clipped samples | Clips affected |
 |---|---:|---|
 | `i8_S1`, `i8_S0.75`, `i16_S1`, 8 kHz | 0 | none |
-| `i8_S0.5` | 2,287 of 2,304,000 | 71 of 144 (on 15, off 16, stop 15, go 15, _unknown 10, _silence 0) |
+| `i8_S0.5` | 2,169 of 2,304,000 | 69 of 144 (on 14, off 16, stop 14, go 15, _unknown 10, _silence 0) |
+
+For `i8_S0.5`, 314 of the 7,056 compared frames contain a clipped sample. In those frames the mean \|board − laptop\| in bands 19–22 (about 1.6–2.4 kHz) is 5.00 dB, against 0.86 dB in frames without clipping (all bands: 1.78 vs 0.77 dB). The single worst difference (26.4 dB, clip 2, frame 15, band 21) is in a clipped frame.
 
 ### F. Classifier trained on laptop features (`results/m5_classifier.csv`, `results/m5_classifier_50splits.csv`)
 
@@ -123,11 +136,11 @@ Chance is 16.7% (6 classes).
 
 **int16 at S = 1 is effectively the laptop.** Mean difference 0.0056 dB, worst 0.12 dB. On all 50 splits the board's int16 features gave exactly the same accuracy as the laptop's. For this setting the domain shift does not matter.
 
-**int8 raises the quiet bands.** The signed mean is positive (+1.27 dB at S = 1): board values are higher, as the README clue predicts. Quantisation noise adds energy, and it matters most where the signal is weakest, which is why `_silence` differs most (2.05 dB against 1.41–1.65 dB for words) and why the loud edge bands hardly change. At S = 1 this costs the classifier 8.3 points on average over 50 splits.
+**int8 raises the quiet bands.** The signed mean is positive (+1.27 dB at S = 1): board values are higher, as the README clue predicts. Quantisation noise adds energy, and it matters most where the signal is weakest, which is why `_silence`, the quietest class (average level −33.0 dB against −23.1 to −24.9 dB for the word classes), differs most (2.05 dB against 1.41–1.65 dB for words) and why the loud edge bands hardly change. At S = 1 this costs the classifier 8.3 points on average over 50 splits.
 
-**A smaller S trades noise for clipping.** S = 0.75 lowers the noise floor (mean 1.16 dB against 1.62 dB) without clipping a single sample, and its average accuracy over 50 splits equals the laptop's (79.9% vs 79.8%). S = 0.5 lowers the mean further (0.81 dB) but clips 71 clips, all of them words. Clipping shows up as the worst single differences (26.4 dB, in word classes; `_silence` has no clipped samples and the smallest worst case, 11.1 dB) and in mid bands around 1.6–2.4 kHz in the heat map, as the README clue says ("clipping moves the loudest"). It costs 2.7 points on average. Its seed-5 result (87.5%, above the laptop) is within the split-to-split spread of ±5 points, so we do not read it as an improvement.
+**A smaller S trades noise for clipping.** S = 0.75 lowers the noise floor (mean 1.16 dB against 1.62 dB) without clipping a single sample, and its average accuracy over 50 splits equals the laptop's (79.9% vs 79.8%). S = 0.5 lowers the mean further (0.81 dB) but clips samples in 69 clips, all of them words. Clipping explains its largest errors: frames with a clipped sample differ by 5.00 dB on average in bands 19–22 (about 1.6–2.4 kHz) against 0.86 dB in frames without, and the single worst difference (26.4 dB) is in a clipped frame; `_silence`, with no clipped samples, has the smallest worst case (11.1 dB). This is what the README clue says ("clipping moves the loudest"). It costs 2.7 points on average. Its seed-5 result (87.5%, above the laptop) is within the split-to-split spread of ±5 points, so we do not read it as an improvement.
 
-**Removing the filter is the most damaging change.** Without the anti-alias filter, the 7,200 Hz whine folds to 800 Hz and appears as a large false peak in band 15 (centred on 797 Hz), in every class. Once sampled, it cannot be removed because it looks like real 800 Hz sound. A classifier trained on properly filtered audio drops from 63.2% to 24.2% on average, close to chance. This confirms Mission 2's reasoning: the filter must come before sampling.
+**Removing the filter is the most damaging change.** Without the anti-alias filter, the 7,200 Hz component folds to 800 Hz and appears as a large false peak in band 15 (centred on 797 Hz), in every class. Once sampled, it cannot be removed because it looks like real 800 Hz sound. A classifier trained on properly filtered audio drops from 63.2% to 24.2% on average, close to chance. This confirms Mission 2's reasoning: the filter must come before sampling.
 
 **Choice to ship: 16 kHz, filter on, int16, S = 1.**
 - Board features match the laptop to 0.0056 dB on average, and classification is unchanged.
@@ -150,4 +163,4 @@ Chance is 16.7% (6 classes).
 | Date | Prompt / Question | Summary of LLM Answer | How We Verified / Used It |
 |---|---|---|---|
 | 2026-11-28 | How should the laptop-against-board difference be split into causes, and how should the README's nearest-centroid classifier be built? | Compare board with NumPy on the same quantised samples (arithmetic) and NumPy-on-quantised with laptop (input); classifier on per-clip mean and standard deviation per band, standardised with training statistics. | Arithmetic part ≤ 0.00033 dB on the board (`results/m5_summary.csv`); classifier tested in `tests/test_mission5.py`; board int16 accuracy identical to laptop on all 50 splits (`results/m5_classifier_50splits.csv`). |
-| 2026-11-28 | Why does the 8 kHz unfiltered setting differ most around band 15? | The 7,200 Hz whine folds to 8,000 − 7,200 = 800 Hz without the filter. | Band 15 is centred on 797 Hz and has the largest mean difference, 35.6 dB (`results/m5_per_band.csv`). |
+| 2026-11-28 | Why does the 8 kHz unfiltered setting differ most around band 15? | The 7,200 Hz component folds to 8,000 − 7,200 = 800 Hz without the filter. | Band 15 is centred on 797 Hz and has the largest mean difference, 35.6 dB (`results/m5_per_band.csv`). |

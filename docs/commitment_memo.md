@@ -31,7 +31,7 @@
 6. **Laptop-against-board difference and whether it matters** *(Anushka)*  
    - **Difference with our shipped settings (16 kHz, filter on, int16, S = 1):** the board's features differ from laptop features of the original audio by `0.0056 dB` on average and `0.12 dB` at worst, over all 7,056 labelled frames. The board's own arithmetic accounts for at most `0.000061 dB` of that; the rest is int16 quantisation.  
    - **Does it matter?** No. A nearest-centroid classifier trained on laptop features gives the same test accuracy on board features as on laptop features (`85.4%` on our main split; identical on all 50 random splits we tried, average `79.8%`).  
-   - **What would make it matter:** int8 at S = 1 raises the quietest bands (mean `1.62 dB`, worst `17.0 dB`) and costs `8.3` accuracy points on average; int8 at S = 0.5 clips 71 of the 144 clips; dropping the anti-alias filter at 8 kHz folds the 7,200 Hz whine to 800 Hz (mean `8.37 dB`, worst `55.4 dB`) and drops accuracy from `63.2%` to `24.2%`. Details in the Mission 5 record.
+   - **What would make it matter:** int8 at S = 1 raises the quietest bands (mean `1.62 dB`, worst `17.0 dB`) and costs `8.3` accuracy points on average; int8 at S = 0.5 clips samples in 69 of the 144 clips; dropping the anti-alias filter at 8 kHz folds the 7,200 Hz component to 800 Hz (mean `8.37 dB`, worst `55.4 dB`) and drops accuracy from `63.2%` to `24.2%`. Details in the Mission 5 record.
 
 7. **The one thing most likely to break our design** *(Team)*  
    - `[FILL TOGETHER: e.g. wrong Arduino Tools partition/PSRAM setting, UART buffer overflow if falling back to 115,200 baud COM, or uncalibrated mic scale S clipping/underflowing in real deployment]`
