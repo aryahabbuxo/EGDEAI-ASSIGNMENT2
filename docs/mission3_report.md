@@ -72,6 +72,8 @@ Generated evidence plots:
 
 ### B. ESP32-S3 Board Measurements (Friday & Saturday Board Slots)
 
+**Early board datapoint (from Mission 1, starter `features.h`, 16 kHz int16, 40 mel, win 480 / hop 320, speed = 1, UART port at 2 Mbaud, 1 s of silence):** the board returned only **6 of 49** feature frames and `compute_us` was about **1,850,000 us per frame**, so `lag_s` grew steadily and no CRC errors were seen. Against the 20,000 us frame budget that is roughly **92x too slow**, which matches the prediction that the textbook DFT cannot keep up on the board. This is a single indicative run on all-zero input; the proper starter and fast measurements are in the table below.
+
 > `[PENDING BOARD RUN]` — Run `python m3_compute.py board --port <USB_PORT> --com-port <COM_PORT> --phase starter` (Friday) and `--phase fast` (Saturday) and paste the generated table from `results/m3_board_*.csv`:
 
 | Run | Port | Config | `feat` | `speed` | `avg_us` | `max_us` | `lag_s` (end) | `lost_features` | Max \|board - NumPy\| (dB) |
