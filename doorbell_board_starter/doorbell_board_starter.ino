@@ -222,11 +222,51 @@ static void cmdInfo(Stream &s) {
 }
 
 static void cmdSave(Stream &s) {
-  // TODO Mission 2: write storeBuf (storeLen bytes) to the file REC_PATH with LittleFS,
-  // so the recording survives a power cut. Reply  OK SAVE n=<bytes> us=<time taken> crc=<crc32 hex>
-  // Clues: LittleFS.open(REC_PATH, "w"), f.write(ptr, len) in chunks, f.close(), crc32(storeBuf, storeLen).
-  // Before you write: does INFO's fs_total leave room? If not, which Tools settings decide it?
-  s.printf("ERR SAVE not written yet\n");
+  if (!fsOk) {
+    s.printf("ERR SAVE filesystem unavailable\n");
+    return;
+  }
+
+  if (!storeBuf || storeLen == 0) {
+    s.printf("ERR SAVE no recording\n");
+    return;
+  }
+
+  uint32_t t0 = millis();
+
+  File f = LittleFS.open(REC_PATH, "w");
+  if (!f) {
+    s.printf("ERR SAVE open failed\n");
+    return;
+  }
+
+  size_t written = 0;
+  const size_t CHUNK = 4096;
+
+  while (written < storeLen) {
+    size_t n = storeLen - written;
+    if (n > CHUNK) n = CHUNK;
+
+    size_t w = f.write(storeBuf + written, n);
+
+    if (w != n) {
+      f.close();
+      s.printf("ERR SAVE write failed n=%u\n", (unsigned)written);
+      return;
+    }
+
+    written += w;
+  }
+
+  f.close();
+
+  uint32_t elapsed = millis() - t0;
+  uint32_t c = crc32(storeBuf, storeLen);
+
+  s.printf("OK SAVE n=%u us=%u crc=%08x\n",
+           (unsigned)written,
+           (unsigned)(elapsed * 1000),
+           (unsigned)c);
 }
 
 static void cmdDump(Stream &s, const char *where, bool crcOnly) {

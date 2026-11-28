@@ -1,0 +1,13 @@
+panel,peak_hz,level_db
+48 kHz (reference),7200.0,14.4
+48 kHz (reference),50.0,-0.9
+48 kHz (reference),19596.0,-34.8
+48 kHz (reference),2103.0,-35.3
+"8 kHz, NO filter",800.0,6.6
+"8 kHz, NO filter",50.0,-8.7
+"8 kHz, NO filter",192.0,-35.4
+"8 kHz, NO filter",3935.0,-35.7
+"8 kHz, antialias=True",50.0,-8.7
+"8 kHz, antialias=True",2103.0,-43.0
+"8 kHz, antialias=True",607.0,-43.5
+"8 kHz, antialias=True",1601.0,-44.0
