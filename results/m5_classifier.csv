@@ -1,0 +1,6 @@
+setting,train_clips,test_clips,test_acc_laptop,test_acc_board,board_acc_on_training_clips,seed
+i16_S1,96,48,0.8542,0.8542,0.8229,5
+i8_S1,96,48,0.8542,0.6875,0.75,5
+i8_S0.75,96,48,0.8542,0.8125,0.7917,5
+i8_S0.5,96,48,0.8542,0.875,0.7917,5
+8k_nofilter_i16,96,48,0.625,0.3333,0.375,5

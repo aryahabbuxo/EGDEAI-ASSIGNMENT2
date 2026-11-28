@@ -1,0 +1,6 @@
+setting,fs,filter_on_board_audio,fmt,scale,frames_compared,total_mean_db,total_worst_db,total_signed_mean_db,input_mean_db,input_worst_db,arith_mean_db,arith_worst_db,test_acc_laptop,test_acc_board
+i16_S1,16000,True,i16,1.0,7056,0.0056,0.1204,0.0,0.0056,0.1204,2e-06,6.1e-05,0.8542,0.8542
+i8_S1,16000,True,i8,1.0,7056,1.6205,17.0058,1.267,1.6205,17.0058,2e-06,4.2e-05,0.8542,0.6875
+i8_S0.75,16000,True,i8,0.75,7056,1.1617,14.1715,0.765,1.1617,14.1716,2e-06,7.6e-05,0.8542,0.8125
+i8_S0.5,16000,True,i8,0.5,7056,0.8134,26.4276,0.4173,0.8134,26.4276,2e-06,5.3e-05,0.8542,0.875
+8k_nofilter_i16,8000,False,i16,1.0,7056,8.3706,55.3847,8.2155,8.3706,55.3847,2e-06,0.000328,0.625,0.3333

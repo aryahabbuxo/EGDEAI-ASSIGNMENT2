@@ -37,7 +37,7 @@ Each member holds every role (`Builder`, `Measurer`, `Skeptic`, `Scribe`) at lea
 | Mission | Member | Prompt / Question | LLM Answer Summary | Verification / Outcome |
 |---|---|---|---|---|
 | Mission 4 | Anushka | See [docs/mission4_report.md §8](mission4_report.md#8-llm-log) | Explanations of the `first_sample` shift and its fix, the `frames_ok` count and the COM speed cap | Verified on the board: shift `0`, `lost_features = 5`, `zero_loss = True`, COM 2.82x, USB 5x (`results/m4_board_20261128_221459.csv`, `results/m4_effective_speed_20261128_2220.csv`) |
-| Mission 5 | Bhavanish | `[Add any prompts used]` | `[Answer]` | `[Verified via m5_shift.py / classifier.py]` |
+| Mission 5 | Anushka | See [docs/mission5_record.md §8](mission5_record.md#8-llm-log) | Splitting the board-vs-laptop difference into input and arithmetic parts, building the nearest-centroid classifier, and the 800 Hz alias | Verified on the board: arithmetic part ≤ `0.00033 dB`, int16 accuracy identical to laptop on all 50 splits, band 15 (797 Hz) largest 8 kHz difference (`results/m5_summary.csv`, `results/m5_classifier_50splits.csv`, `results/m5_per_band.csv`) |
 
 ---
 
