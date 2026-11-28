@@ -66,6 +66,10 @@ static int fmtBytes = 2; static float qmaxInv = 1.0f / 32767.0f, scale = 1.0f;
 static char fmtName[4] = "i16";
 static bool featOn = true;
 static volatile uint32_t uartErrors = 0;
+// Label-shift fix (Mission 4): keep first_sample on the laptop's timeline when packets go missing.
+static uint32_t gapSamples = 0;   // samples the missing packets would have carried
+static uint32_t pktSamples = 0;   // samples per packet, learned from the first 'D' packet received
+static uint32_t alignSkip = 0;    // samples to drop after a gap so frames restart on the k*hop grid
 
 static void sendFrame(Stream &s, char type, uint32_t seq, const uint8_t *payload, uint16_t len) {
   uint8_t hdr[9] = {0xB5, 0x5B, (uint8_t)type};
@@ -82,13 +86,15 @@ static void pushSamples(Stream &s, const uint8_t *p, size_t nbytes) {
     else if (fmtBytes == 2) { int16_t q; memcpy(&q, p + 2 * i, 2); x = q * qmaxInv * scale; }
     else x = (int8_t)p[i] * qmaxInv * scale;
     if (!featOn) continue;
+    if (alignSkip) { alignSkip--; continue; }            // after a gap: wait for the next k*hop sample
     fbuf[fcount++] = x;
     if (fcount == feat.c.win) {
       uint32_t t = micros();
       feat.compute(fbuf, fout);
       uint32_t us = micros() - t;
       st.maxUs = max(st.maxUs, us); st.sumUs += us;
-      uint32_t first = st.samples + i + 1 - feat.c.win;   // index of the frame's first sample
+      // index of the frame's first sample on the laptop's timeline (received + missing samples)
+      uint32_t first = st.samples + gapSamples + i + 1 - feat.c.win;
       uint32_t frameNo = st.featSent++;
       static uint8_t pay[8 + 4 * 128];                     // first_sample, compute_us, features
       memcpy(pay, &first, 4); memcpy(pay + 4, &us, 4); memcpy(pay + 8, fout, 4 * feat.outSize());
@@ -160,6 +166,7 @@ static void runStream(Stream &s, const char *line) {
     storeCap = want; strcpy(storeWhere, where);
   }
   memset(&st, 0, sizeof st); st.lastSeq = -1; uartErrors = 0;
+  gapSamples = 0; pktSamples = 0; alignSkip = 0;
   s.printf("READY fs=%d fmt=%s win=%d hop=%d nfft=%d out=%d feat=%d store=%s cap=%u\n",
            c.fs, fmtName, c.win, c.hop, c.nfft, feat.outSize(), (int)featOn, storeWhere, (unsigned)storeCap);
 
@@ -191,7 +198,21 @@ static void runStream(Stream &s, const char *line) {
     char type = buf[2]; have = 0;
     if (crc32(buf + 2, 7 + len) != crc) { st.badCrc++; continue; }
     if ((int32_t)seq <= st.lastSeq) { st.dup++; continue; }
-    if (st.lastSeq >= 0 && (int32_t)seq != st.lastSeq + 1) st.seqGaps += seq - st.lastSeq - 1;
+    // The laptop numbers packets 0, 1, 2, ... so a jump in seq (also from -1 to the first packet) means loss.
+    uint32_t missing = (uint32_t)((int32_t)seq - st.lastSeq - 1);
+    if (type == 'D' && !pktSamples) pktSamples = len / fmtBytes;   // every 'D' but the last is full size
+    if (missing) {
+      st.seqGaps += missing;
+      // Label-shift fix: count the missing samples so later first_sample values stay on the laptop's
+      // timeline, drop the half-filled window (it would mix audio from both sides of the gap), and
+      // skip ahead to the next whole hop so frames land exactly where they would with no loss.
+      gapSamples += missing * pktSamples;
+      if (featOn) {
+        fcount = 0;
+        uint32_t next = st.samples + gapSamples, hop = feat.c.hop;
+        alignSkip = (hop - next % hop) % hop;
+      }
+    }
     st.lastSeq = seq; st.framesOk++; st.tLast = millis();
     if (type == 'E') { finishStream(s, "end"); return; }
     if (type != 'D') continue;
@@ -222,11 +243,51 @@ static void cmdInfo(Stream &s) {
 }
 
 static void cmdSave(Stream &s) {
-  // TODO Mission 2: write storeBuf (storeLen bytes) to the file REC_PATH with LittleFS,
-  // so the recording survives a power cut. Reply  OK SAVE n=<bytes> us=<time taken> crc=<crc32 hex>
-  // Clues: LittleFS.open(REC_PATH, "w"), f.write(ptr, len) in chunks, f.close(), crc32(storeBuf, storeLen).
-  // Before you write: does INFO's fs_total leave room? If not, which Tools settings decide it?
-  s.printf("ERR SAVE not written yet\n");
+  if (!fsOk) {
+    s.printf("ERR SAVE filesystem unavailable\n");
+    return;
+  }
+
+  if (!storeBuf || storeLen == 0) {
+    s.printf("ERR SAVE no recording\n");
+    return;
+  }
+
+  uint32_t t0 = millis();
+
+  File f = LittleFS.open(REC_PATH, "w");
+  if (!f) {
+    s.printf("ERR SAVE open failed\n");
+    return;
+  }
+
+  size_t written = 0;
+  const size_t CHUNK = 4096;
+
+  while (written < storeLen) {
+    size_t n = storeLen - written;
+    if (n > CHUNK) n = CHUNK;
+
+    size_t w = f.write(storeBuf + written, n);
+
+    if (w != n) {
+      f.close();
+      s.printf("ERR SAVE write failed n=%u\n", (unsigned)written);
+      return;
+    }
+
+    written += w;
+  }
+
+  f.close();
+
+  uint32_t elapsed = millis() - t0;
+  uint32_t c = crc32(storeBuf, storeLen);
+
+  s.printf("OK SAVE n=%u us=%u crc=%08x\n",
+           (unsigned)written,
+           (unsigned)(elapsed * 1000),
+           (unsigned)c);
 }
 
 static void cmdDump(Stream &s, const char *where, bool crcOnly) {

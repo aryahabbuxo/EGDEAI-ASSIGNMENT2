@@ -19,7 +19,7 @@
 
 4. **Feature settings, compute time vs. budget, and bytes/s sent back** *(Arya)*  
    - **Settings:** `win = 480` (`30 ms`), `hop = 320` (`20 ms`, `50 frames/s`), `nfft = 512`, `mels = 40` HTK mel bands (`20–8,000 Hz`), `mfcc = 0`, log floor `1e-10`, symmetric Hann window.  
-   - **Compute vs `20,000 us` budget:** the starter `features.h` took about `1,850,000 us` per frame on the board (Mission 1 run), roughly `92x` over budget; only `6` of `49` frames came back. Our fast `features.h` (radix-2 FFT, precomputed twiddles, sparse mel) = `[FILL BOARD]` us per frame, a `[FILL]`x margin inside the budget. On the laptop it matches NumPy to `<= 0.000198 dB` (limit `0.05 dB`).  
+   - **Compute vs `20,000 us` budget (measured on the ESP32-S3):** the faculty starter `features.h` took `1,863,402 us` per frame, about `93x` over budget (only `16` of `499` frames returned). Our fast `features.h` (radix-2 FFT, precomputed twiddle tables, sparse mel) takes `571 us` per frame (max `620 us`), about `35x` inside the budget, with `499` of `499` frames returned and a maximum difference of `0.000046 dB` from NumPy (limit `0.05 dB`). That is a `3,263x` speed-up on the board.  
    - **Return bandwidth:** `181 B/frame` × `50 frames/s` = **`9,050 B/s`**.
 
 5. **What was lost and how we know** *(Anushka)*  
