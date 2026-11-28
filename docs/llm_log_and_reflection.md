@@ -10,7 +10,7 @@ Each member holds every role (`Builder`, `Measurer`, `Skeptic`, `Scribe`) at lea
 | **2. What to send, where to keep it** | Bhavanish | Kanishk | Anushka | Arya |
 | **3. Features on the board** | Arya | Bhavanish | Kanishk | Anushka |
 | **4. Nothing lost** | Anushka | Arya | Bhavanish | Kanishk |
-| **5. Laptop vs board** | Anushka | Bhavanish | Arya | Kanishk |
+| **5. Laptop vs board** | Anushka | Arya | Bhavanish | Kanishk |
 
 ---
 

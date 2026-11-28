@@ -1,7 +1,8 @@
 # Mission 5 Record: Laptop vs Board (Domain Shift)
 
 **Team 5 (Edgy)** | AI255TBD Edge AI, Module 2 ("The Doorbell's Ears")
-**Owner:** Anushka Phookan | **Board runs and analysis:** 28 Nov 2026, ESP32-S3 on the native USB port, sketch commit `d1f247a` with the fast `features.h`.
+**Role Rotation (Mission 5):** Builder: **Anushka Phookan** | Measurer: Arya | Skeptic (cross-check): Bhavanish | Scribe: Kanishk  
+**Board runs and analysis:** 28 Nov 2026, ESP32-S3 on the native USB port, sketch commit `d1f247a` with the fast `features.h`.
 **Raw data:** `results/m5_board_<setting>.npz` (board frames), `results/m5_summary.csv`, `results/m5_per_band.csv`, `results/m5_per_class.csv`, `results/m5_classifier.csv`, `results/m5_classifier_50splits.csv`, `plots/m5_diff_heatmaps.png`. Code: `m5_shift.py`, `classifier.py`, `tests/test_mission5.py`.
 
 ---
