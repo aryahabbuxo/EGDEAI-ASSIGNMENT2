@@ -7,30 +7,32 @@
 
 ## 2. Stream & Feature Settings
 - **Audio:** `fs = 16,000 Hz`, `antialias = True`, `fmt = "i16"` (`int16` little-endian), `scale = 1.0`, `store = "psram"`.
-- **Link:** `USB` port (`speed = 1.0` real time), `samples_per_packet = 320` (`20 ms` chunks, `653` wire bytes/packet).
+- **Link:** native `USB` port (`speed = 1.0` real time), `samples_per_packet = 320` (`20 ms` chunks, `653` wire bytes/packet). Recorded 28 Nov 2026; sketch commit `d1f247a` (with the label-shift fix).
 - **Features:** `win = 480` (`30 ms`), `hop = 320` (`20 ms`, `50 frames/s`), `nfft = 512`, `mels = 40` (`20–8,000 Hz` HTK mel, `10*log10(max(band, 1e-10))`), `mfcc = 0`, symmetric Hann window.
 
 ## 3. Frames per Class
-*(Straddling frames crossing a `16,000`-sample clip boundary are dropped so every frame belongs to a single clip.)*
+*(Raw frames are counted by the clip each frame starts in. Straddling frames crossing a `16,000`-sample clip boundary are dropped so every frame belongs to a single clip: 49 frames per clip. `_silence` has 1,199 raw frames because the last clip has no next clip to straddle.)*
 
 | Class | Clips | Raw frames (incl. straddling) | Saved frames (`team05_dataset.npz`) |
 |---|---:|---:|---:|
-| `on` | 24 | `[FILL]` | `[FILL (expected 1,176)]` |
-| `off` | 24 | `[FILL]` | `[FILL (expected 1,176)]` |
-| `stop` | 24 | `[FILL]` | `[FILL (expected 1,176)]` |
-| `go` | 24 | `[FILL]` | `[FILL (expected 1,176)]` |
-| `_unknown` | 24 | `[FILL]` | `[FILL (expected 1,176)]` |
-| `_silence` | 24 | `[FILL]` | `[FILL (expected 1,176)]` |
-| **Total** | **144** | **`[FILL (expected 7,199)]`** | **`[FILL (expected 7,056)]`** |
+| `on` | 24 | 1,200 | 1,176 |
+| `off` | 24 | 1,200 | 1,176 |
+| `stop` | 24 | 1,200 | 1,176 |
+| `go` | 24 | 1,200 | 1,176 |
+| `_unknown` | 24 | 1,200 | 1,176 |
+| `_silence` | 24 | 1,199 | 1,176 |
+| **Total** | **144** | **7,199** | **7,056** |
 
 ## 4. What Was Lost and How We Know
-- **Packet & frame accounting (`m4_loss.py`):** `[FILL AFTER SAT RUN: packets_sent, frames_ok, seq_gaps, bad_crc, bad_crc_back, samples, expected_features vs received, lost_features]`.
-- **Verification:** Sequence numbers (`seq_gaps`) confirm zero dropped/reordered packets; `CRC32` (`bad_crc`, `bad_crc_back`) confirms zero bit-level corruption in either direction; `dump("flash")` CRC matches transmitted bytes (`[FILL CRC]`).
+- **Packet & frame accounting (`m4_loss.py`, `results/m4_board_20261128_221459.csv`):** `packets_sent = 7,200`, `frames_ok = 7,201` (7,200 data packets + the END frame), `seq_gaps = 0`, `bad_crc = 0`, `bad_crc_back = 0`, `dup = 0`, `uart_errors = 0`, `samples = 2,304,000`, `expected_features = 7,199`, received `7,199`, `lost_features = 0`. **Nothing was lost.**
+- **How we know the checks work:** the same run with `skip=(10, 11, 200)` reported exactly `seq_gaps = 3` and `samples = 2,303,040` (960 fewer), with `bad_crc = 0`. With the label-shift fix, every later `first_sample` stayed on the true timeline (shift `0`); the 5 frames whose window touched the missing audio were dropped.
+- **Verification:** sequence numbers (`seq_gaps`, `dup`) rule out missing, repeated or reordered packets; CRC32 (`bad_crc` on the board, `bad_crc_back` on the laptop) rules out corrupted packets in either direction. The board's features match NumPy on the same quantised samples to `0.000061 dB` (limit `0.05 dB`). Flash copy: `dump("flash")` CRC against the transmitted bytes `[FILL CRC from Kanishk's SAVE / replug test]`.
 
 ## 5. Known Problems
 - **Boundary straddling:** `143` frames in the continuous 144-clip stream span two adjacent clips and are dropped by `label.py` rather than assigned a mixed label.
-- **Quantisation & arithmetic domain shift:** Features are computed on `int16` (`S = 1.0`) quantised samples on the ESP32-S3 in `float32` rather than `float64` on the laptop (max C++ vs NumPy difference `<= 0.000080 dB` on quantised samples; laptop float32 vs board difference quantified in Mission 5).
+- **Quantisation & arithmetic domain shift:** Features are computed on `int16` (`S = 1.0`) quantised samples on the ESP32-S3 in `float32` rather than `float64` on the laptop (board vs NumPy on the same quantised samples: max `0.000061 dB` over all 7,056 saved frames; laptop float32 vs board difference quantified in Mission 5).
 - **Synthetic concatenation:** Clips are concatenated back-to-back without natural room reverb or background-noise transitions between commands.
+- **Loss at higher speeds:** the dataset was recorded at real time. Streaming at 6x real time or faster on USB loses and corrupts packets (`seq_gaps`, `bad_crc` above 0); a dataset recorded that way would have missing frames.
 
 ## 6. What the Data Should Not Be Used For
 - **Production deployment without real-mic validation:** Audio was streamed digitally from `speech_pool.npz` over USB/UART, not captured from an I2S/PDM MEMS microphone on the doorbell.
