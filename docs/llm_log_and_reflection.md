@@ -36,7 +36,7 @@ Each member holds every role (`Builder`, `Measurer`, `Skeptic`, `Scribe`) at lea
 ### Mission 4 & Mission 5
 | Mission | Member | Prompt / Question | LLM Answer Summary | Verification / Outcome |
 |---|---|---|---|---|
-| Mission 4 | Anushka | `[Add any prompts used]` | `[Answer]` | `[Verified via m4_loss.py / board]` |
+| Mission 4 | Anushka | See [docs/mission4_report.md §8](mission4_report.md#8-llm-log) | Explanations of the `first_sample` shift and its fix, the `frames_ok` count and the COM speed cap | Verified on the board: shift `0`, `lost_features = 5`, `zero_loss = True`, COM 2.82x, USB 5x (`results/m4_board_20261128_221459.csv`, `results/m4_effective_speed_20261128_2220.csv`) |
 | Mission 5 | Bhavanish | `[Add any prompts used]` | `[Answer]` | `[Verified via m5_shift.py / classifier.py]` |
 
 ---
