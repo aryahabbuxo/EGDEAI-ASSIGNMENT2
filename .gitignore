@@ -1,0 +1,11 @@
+__pycache__/
+*.py[cod]
+*.exe
+*.dll
+*.so
+*.o
+.pytest_cache/
+venv/
+.venv/
+team_*_preview.wav
+results/*.tmp
