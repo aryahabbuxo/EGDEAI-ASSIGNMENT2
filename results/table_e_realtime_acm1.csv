@@ -1,0 +1,6 @@
+port,baud,sample_rate,format,bytes_sent,send_time_s,board_time_ms,frames,samples,bad_crc,bad_len,seq_gaps,dup,uart_errors
+/dev/ttyACM1,2000000,16000,Float32,64000,1.0031,986,51,16000,0,0,0,0,0
+/dev/ttyACM1,2000000,16000,Int16,32000,1.0017,983,51,16000,0,0,0,0,0
+/dev/ttyACM1,2000000,16000,Int8,16000,1.0013,981,51,16000,0,0,0,0,0
+/dev/ttyACM1,2000000,8000,Int16,16000,1.0016,963,26,8000,0,0,0,0,0
+/dev/ttyACM1,2000000,8000,Int8,8000,1.0013,961,26,8000,0,0,0,0,0
