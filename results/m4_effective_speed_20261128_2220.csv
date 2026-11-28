@@ -1,0 +1,10 @@
+port,device,baud,requested_speed,clips,audio_s,laptop_send_s,board_rx_s,effective_speed,payload_Bps,seq_gaps,bad_crc,lost_features,uart_errors,zero_loss
+COM,/dev/cu.usbmodem5CE52175601,921600,2.0,24,24,12.00,12.00,2.00,64005,0,0,0,0,True
+COM,/dev/cu.usbmodem5CE52175601,921600,4.0,24,24,8.48,8.50,2.82,90310,0,0,0,0,True
+COM,/dev/cu.usbmodem5CE52175601,921600,8.0,24,24,8.48,8.51,2.82,90300,0,0,0,0,True
+COM,/dev/cu.usbmodem5CE52175601,921600,0.0,24,24,8.48,8.51,2.82,90279,0,0,0,0,True
+USB,/dev/cu.usbmodem101,n/a,4.0,24,24,6.00,6.00,4.00,128021,0,0,0,0,True
+USB,/dev/cu.usbmodem101,n/a,5.0,24,24,,4.80,5.00,,0,0,0,,True
+USB,/dev/cu.usbmodem101,n/a,5.0,24,24,,4.80,5.00,,0,0,0,,True
+USB,/dev/cu.usbmodem101,n/a,6.0,24,24,4.00,4.10,5.85,187180,286,143,321,0,False
+USB,/dev/cu.usbmodem101,n/a,8.0,24,24,3.00,3.08,7.79,249432,1064,539,1083,0,False

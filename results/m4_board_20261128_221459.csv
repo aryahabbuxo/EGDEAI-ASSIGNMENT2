@@ -1,0 +1,14 @@
+tag,port,speed,skip,packets_sent,frames_ok,seq_gaps,bad_crc,bad_crc_back,dup,uart_errors,samples_rx,expected_features,received_features,lost_features,avg_us,max_us,zero_loss,post_gap_shift_samples,tail_aligned
+baseline_144,USB,1.0,none,7200,7201,0,0,0,0,0,2304000,7199,7199,0,570,616,True,,
+skip_10_11_200,USB,1.0,"10,11,200",7197,7198,3,0,0,0,0,2303040,7199,7194,5,570,610,False,0,1
+sweep_24clips,USB,1.0,none,1200,1201,0,0,0,0,0,384000,1199,1199,0,570,613,True,,
+sweep_24clips,USB,2.0,none,1200,1201,0,0,0,0,0,384000,1199,1199,0,571,610,True,,
+sweep_24clips,USB,4.0,none,1200,1201,0,0,0,0,0,384000,1199,1199,0,582,1584,True,,
+sweep_24clips,USB,8.0,none,1200,158,1016,519,0,0,0,50560,1199,132,1067,896,2504,False,,
+sweep_24clips,COM_921600,1.0,none,1200,1201,0,0,0,0,0,384000,1199,1199,0,571,615,True,,
+sweep_24clips,COM_921600,2.0,none,1200,1201,0,0,0,0,0,384000,1199,1199,0,570,612,True,,
+sweep_24clips,COM_921600,3.0,none,1200,1201,0,0,0,0,0,384000,1199,1199,0,570,616,True,,
+sweep_24clips,COM_921600,4.0,none,1200,1201,0,0,0,0,0,384000,1199,1199,0,570,615,True,,
+sweep_24clips,COM_921600,6.0,none,1200,1201,0,0,0,0,0,384000,1199,1199,0,570,613,True,,
+sweep_24clips,COM_921600,8.0,none,1200,1201,0,0,0,0,0,384000,1199,1199,0,570,611,True,,
+sweep_24clips,COM_921600,0.0,none,1200,1201,0,0,0,0,0,384000,1199,1199,0,570,616,True,,

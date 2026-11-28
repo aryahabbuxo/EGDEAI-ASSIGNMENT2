@@ -57,7 +57,7 @@ def test_sim_board_mission4_full_144_and_skip_accounting():
 
     base = rows[0]
     assert base["packets_sent"] == 7_200
-    assert base["frames_ok"] == 7_200
+    assert base["frames_ok"] == 7_201   # 7,200 data packets + 1 END frame
     assert base["seq_gaps"] == 0
     assert base["bad_crc"] == 0
     assert base["bad_crc_back"] == 0

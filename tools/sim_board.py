@@ -210,7 +210,7 @@ class SimBoard:
 
         board_summary = {
             "why": "end",
-            "frames_ok": len(kept_chunks),
+            "frames_ok": len(kept_chunks) + 1,   # like the sketch: data packets + the END frame
             "bad_crc": 0,
             "bad_len": 0,
             "seq_gaps": seq_gaps,

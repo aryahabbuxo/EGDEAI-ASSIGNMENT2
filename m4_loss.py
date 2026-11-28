@@ -124,7 +124,7 @@ def extract_loss_record(
     zero_loss = (
         len(skip) == 0
         and packets_sent == predicted_packets
-        and frames_ok == packets_sent
+        and frames_ok == packets_sent + 1   # the board also counts the END frame in frames_ok
         and seq_gaps == 0
         and bad_crc == 0
         and bad_crc_back == 0
