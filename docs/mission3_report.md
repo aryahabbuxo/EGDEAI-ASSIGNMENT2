@@ -3,7 +3,7 @@
 **Team 5 (Edgy)** | AI255TBD Edge AI, Module 2 ("The Doorbell's Ears")
 **Role Rotation (Mission 3):** Builder: **Arya Habbu** | Measurer: Bhavanish | Skeptic: Kanishk | Scribe: Anushka
 
-> **Status:** All offline NumPy, C++ compilation, accuracy verification (`<= 0.05 dB` across all 144 Team 5 clips), bandwidth math, and protocol-simulation tests are **complete and verified**. Physical ESP32-S3 hardware measurements are marked `[PENDING BOARD RUN]` and will be populated directly from `python m3_compute.py board` during the Friday/Saturday board slots.
+> **Status:** All offline NumPy, C++ compilation, accuracy verification (`<= 0.05 dB` across all 144 Team 5 clips), bandwidth math, and protocol-simulation tests are **complete and verified**. Physical ESP32-S3 hardware measurements (starter and fast, native USB port) are in section 5B; the COM/UART port was not run.
 
 ---
 
@@ -74,17 +74,30 @@ Generated evidence plots:
 
 **Early board datapoint (from Mission 1, starter `features.h`, 16 kHz int16, 40 mel, win 480 / hop 320, speed = 1, UART port at 2 Mbaud, 1 s of silence):** the board returned only **6 of 49** feature frames and `compute_us` was about **1,850,000 us per frame**, so `lag_s` grew steadily and no CRC errors were seen. Against the 20,000 us frame budget that is roughly **92x too slow**, which matches the prediction that the textbook DFT cannot keep up on the board. This is a single indicative run on all-zero input; the proper starter and fast measurements are in the table below.
 
-> `[PENDING BOARD RUN]` — Run `python m3_compute.py board --port <USB_PORT> --com-port <COM_PORT> --phase starter` (Friday) and `--phase fast` (Saturday) and paste the generated table from `results/m3_board_*.csv`:
+Measured on the ESP32-S3 (native USB port, COM3), 16 kHz int16, `win=480 / hop=320 / nfft=512 / mels=40` unless stated. Raw results: `results/m3_board_20261128_170930.csv` (starter) and `results/m3_board_20261128_171506.csv` (fast). Plot: `plots/mission3_board_timing_20261128_171506.png`. Single-port plan: the COM/UART port was not run.
 
 | Run | Port | Config | `feat` | `speed` | `avg_us` | `max_us` | `lag_s` (end) | `lost_features` | Max \|board - NumPy\| (dB) |
 |---|---|---|---:|---:|---:|---:|---:|---:|---:|
-| Starter 10 s | USB | `baseline_mel40` | True | 1.0 | `[PENDING]` | `[PENDING]` | `[PENDING]` | `[PENDING]` | n/a |
-| Starter 10 s | COM | `baseline_mel40` | True | 1.0 | `[PENDING]` | `[PENDING]` | `[PENDING]` | `[PENDING]` | n/a |
-| Fast 10 s check | USB | `baseline_mel40` | True | 1.0 | `[PENDING]` | `[PENDING]` | `[PENDING]` | `[PENDING]` | `[PENDING <= 0.05]` |
-| Speed sweep | USB | `baseline_mel40` | False | max zero-loss | 0 | 0 | `[PENDING]` | 0 | n/a |
-| Speed sweep | USB | `baseline_mel40` | True | max zero-loss | `[PENDING]` | `[PENDING]` | `[PENDING]` | 0 | n/a |
-| `25 ms / 10 ms` | USB | `hop10ms_mel40` | True | 1.0 | `[PENDING]` | `[PENDING]` | `[PENDING]` | `[PENDING]` | `[PENDING <= 0.05]` |
-| `13 MFCCs` | USB | `mfcc13` | True | 1.0 | `[PENDING]` | `[PENDING]` | `[PENDING]` | `[PENDING]` | `[PENDING <= 0.05]` |
+| Starter 10 s | USB (COM3) | `baseline_mel40` | True | 1.0 | 1,863,402 | 1,911,557 | 29.56 | 483 (16 of 499 returned) | n/a |
+| Starter 10 s | COM | `baseline_mel40` | True | 1.0 | not run (single-port plan) | - | - | - | n/a |
+| Fast 10 s check | USB (COM3) | `baseline_mel40` | True | 1.0 | 571 | 620 | 0.016 | 0 (499 of 499) | 4.6e-05 (<= 0.05 OK) |
+| Speed sweep | USB (COM3) | `baseline_mel40` | False | 4 (max zero-loss) | 0 | 0 | 0.0 | 0 | n/a |
+| Speed sweep | USB (COM3) | `baseline_mel40` | True | 4 (max zero-loss) | 570 | 607 | 0.009 | 0 | n/a |
+| `25 ms / 10 ms` | USB (COM3) | `hop10ms_mel40` | True | 1.0 | 582 | 619 | 0.011 | 0 (998 of 998) | 5.0e-05 (<= 0.05 OK) |
+| `13 MFCCs` | USB (COM3) | `mfcc13` | True | 1.0 | 598 | 636 | 0.016 | 0 (499 of 499) | 9.2e-05 (<= 0.05 OK) |
+
+Full speed sweep (fast `features.h`, 10 s of audio, native USB):
+
+| `speed` | `feat=False`: seq gaps / bad CRC | `feat=True`: frames returned / lost | `feat=True`: seq gaps / bad CRC | `feat=True` avg / max us |
+|---:|---|---|---|---|
+| 1 | 0 / 0 | 499 / 0 | 0 / 0 | 570 / 612 |
+| 2 | 0 / 0 | 499 / 0 | 0 / 0 | 570 / 613 |
+| 4 | 0 / 0 | 499 / 0 | 0 / 0 | 570 / 607 |
+| 8 | 270 / 135 | 136 / 363 | 344 / 181 | 897 / 1,579 |
+| 16 | 420 / 195 | 66 / 433 | 0 / 160 | 786 / 1,822 |
+| 0 (max) | 423 / 193 | 65 / 434 | 434 / 179 | 844 / 1,727 |
+
+Note on the plot: the `feat=False` line sits at 0 because no features are expected in that mode, so "lost features" is always 0. It does not mean nothing was lost: the table above shows sequence gaps and bad CRCs from 8x upwards even with features off.
 
 ## 6. Analysis
 
@@ -98,6 +111,12 @@ Generated evidence plots:
 - **Bottleneck & Trade-offs (`25 ms / 10 ms` vs `13 MFCCs`):**
   - Switching `win=480/hop=320` to `win=400/hop=160` (`25 ms / 10 ms`) halves the compute budget from `20 ms` to `10 ms` and doubles output rate from `50 fps` (`9,050 B/s`) to `100 fps` (`18,100 B/s`), while per-frame FFT cost stays constant (`nfft=512`).
   - Enabling `13 MFCCs` adds only a small `13 x 40 = 520`-MAC DCT matrix multiply (leaving per-frame laptop C++ time around `12–13 us`), while shrinking return bandwidth by `2.48x` (`9,050 B/s` -> `3,650 B/s`).
+
+- **On the board (measured):**
+  - Starter `features.h`: 1,863,402 us per frame, about **93x over** the 20,000 us budget. Only 16 of 499 frames came back and the lag grew to 29.6 s.
+  - Fast `features.h`: 571 us per frame (max 620 us), about **35x inside** the budget, with 499 of 499 frames and zero lost. That is a **3,263x** speed-up over the starter on the board, and every output is within 4.6e-05 dB of NumPy on the same quantised samples (limit 0.05 dB).
+  - 25 ms / 10 ms: 582 us against a 10,000 us budget (17x margin), output rate doubles to 18,100 B/s. 13 MFCCs: 598 us, return rate falls to 3,650 B/s.
+- **Bottleneck (speed sweep):** the highest speed with zero loss is **4x real time both with features off and with features on**. At 8x, sequence gaps and bad CRCs already appear with features off, so the **pipe (the receive path and link) is the bottleneck**, not the compute. Compute only needs about 570 us per frame, and the frame budget at 4x real time is still 5,000 us.
 
 ## 7. What We Learnt
 
