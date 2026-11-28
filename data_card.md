@@ -32,7 +32,7 @@
 - **Boundary straddling:** `143` frames in the continuous 144-clip stream span two adjacent clips and are dropped by `label.py` rather than assigned a mixed label.
 - **Quantisation & arithmetic domain shift:** Features are computed on `int16` (`S = 1.0`) quantised samples on the ESP32-S3 in `float32` rather than `float64` on the laptop (board vs NumPy on the same quantised samples: max `0.000061 dB` over all 7,056 saved frames; laptop float32 vs board difference quantified in Mission 5).
 - **Synthetic concatenation:** Clips are concatenated back-to-back without natural room reverb or background-noise transitions between commands.
-- **Loss at higher speeds:** the dataset was recorded at real time. Streaming at 6x real time or faster on USB loses and corrupts packets (`seq_gaps`, `bad_crc` above 0); a dataset recorded that way would have missing frames.
+- **Loss at higher speeds:** the dataset was recorded at real time. Streaming at 6x real time or faster on USB with features on loses and corrupts packets (`seq_gaps`, `bad_crc` above 0); a dataset recorded that way would have missing frames.
 
 ## 6. What the Data Should Not Be Used For
 - **Production deployment without real-mic validation:** Audio was streamed digitally from `speech_pool.npz` over USB/UART, not captured from an I2S/PDM MEMS microphone on the doorbell.

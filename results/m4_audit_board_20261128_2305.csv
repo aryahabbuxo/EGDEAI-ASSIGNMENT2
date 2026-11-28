@@ -1,0 +1,8 @@
+test,port,clips,feat,requested_speed,skip,board_rx_s,seq_gaps,bad_crc,frames_ok,samples,avg_us,max_us,lost_features,note
+skip_vs_clean,USB,24,True,1.0,"10,11,200",,3,0,,,,,5,"1,194 returned frames: all on the clean run's k*320 grid, features bit-identical to the clean run's frames, and exactly the frames whose window avoids the missing packets"
+feat_off,USB,24,False,6.0,none,4.00,0,0,1201,384000,,,,zero loss
+feat_off,USB,24,False,8.0,none,2.23,604,487,225,72000,,,,loss
+feat_off,USB,24,False,6.0,none,4.02,0,0,1201,384000,,,,zero loss (repeat)
+feat_off,USB,24,False,8.0,none,3.06,950,486,227,72640,,,,loss (repeat)
+feat_on,USB,24,True,6.0,none,4.10,281,141,,,793,2886,318,loss
+feat_on,USB,24,True,8.0,none,2.94,970,529,,,877,1545,1069,loss

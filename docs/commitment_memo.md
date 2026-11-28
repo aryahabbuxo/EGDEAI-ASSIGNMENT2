@@ -24,7 +24,7 @@
 
 5. **What was lost and how we know** *(Anushka)*  
    - **Loss accounting (all 144 clips, native USB, real time):** `7,200` packets sent and all `7,200` received (`frames_ok = 7,201` includes the END frame), `seq_gaps = 0`, `bad_crc = 0` on the board and `0` on the way back, `samples = 2,304,000`, and all `7,199` feature frames returned (`lost_features = 0`). We know the checks work because a test run with packets 10, 11 and 200 deliberately withheld reported exactly `3` gaps and `960` missing samples. A lost packet can no longer shift the labels of later frames: after our sketch fix the shift is `0` samples on the board (the original sketch's code gives `960` when run on the laptop), and only the `5` frames that cover the missing audio are dropped.  
-   - **Margin before loss:** native USB stays loss-free up to `5x` real time; the COM port at `921,600` baud is capped by the wire at `2.82x`, with no loss.  
+   - **Margin before loss:** native USB stays loss-free up to `5x` real time with features on; the COM port at `921,600` baud is capped by the wire at `2.82x`, with no loss.  
    - **Dataset:** `team05_dataset.npz`, `7,056` labelled frames (`1,176` per class); the `143` frames that straddle two clips are dropped.  
    - **Flash copy survives a power cut:** the full 144-clip recording (`4,608,000` bytes) saved to flash, unpowered for about 10 s, and dumped back had CRC32 `b6167c08`, the same as the bytes we sent, and matched byte for byte (Mission 2 record §5.7). The same CRC was still in flash on 28 Nov after re-flashing the sketch.
 
