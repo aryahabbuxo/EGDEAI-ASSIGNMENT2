@@ -19,3 +19,11 @@
   2. Window and zero-pad directly into bit-reversed indices in a single pass.
   3. Store only the contiguous non-zero bin range `[mel_start[m], mel_start[m] + mel_len[m])` per mel triangle instead of multiplying all `257` bins by `0.0f` for 40 bands.
   4. Precompute `window`, twiddles, and mel weights in `double` during `begin()` so `float32` runtime error stays `< 0.0002 dB` (verified at `0.000080 dB` max diff across 7,056 frames).
+
+- **What the board showed:** the starter measured 1,863 ms per frame on the ESP32-S3, 15-47x slower than the 40-120 ms estimate in Entry 1, so the board proved that claim wrong. The fast version's estimate held (571 us measured for the whole frame).
+
+## Entry 3: Reading the board results and drafting the analysis (AI assistant)
+
+- **Prompt:** the board result CSVs were pasted and the assistant was asked to check the report against the brief.
+- **How it was used:** to fill the board tables, to point out that the prediction gap needed explaining, to read the speed sweep (the pipe, not the compute, is the limit from 8x real time), and to draft analysis wording.
+- **Verification:** every number in section 5B of the report was checked against `results/m3_board_20261128_170930.csv` and `results/m3_board_20261128_171506.csv`. The double-precision explanation for the starter's slowness is a hypothesis and was not measured separately.

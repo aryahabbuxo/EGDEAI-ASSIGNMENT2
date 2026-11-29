@@ -1,4 +1,4 @@
-# Mission 3 Record: Features on the Board
+﻿# Mission 3 Record: Features on the Board
 
 **Team 5 (Edgy)** | AI255TBD Edge AI, Module 2 ("The Doorbell's Ears")
 **Role Rotation (Mission 3):** Builder: **Arya Habbu** | Measurer: Bhavanish | Skeptic: Kanishk | Scribe: Anushka
@@ -40,7 +40,7 @@ Written from code inspection and arithmetic before measuring:
 3. Built `tools/bench_features.cpp` (`g++ -O2 -static -std=c++17`) and `m3_compute.py` to:
    - Verify every output across all 144 Team 5 clips (`7,056` frames at 20 ms hop; `14,112` frames at 10 ms hop) against `features_np.py` on identical quantised samples (`i16`, `i8`, `f32`).
    - Benchmark starter vs fast C++ latency on laptop and simulate the serial protocol (`tools/sim_board.py`).
-   - Run the live hardware suite via `python m3_compute.py board --port <USB_PORT> --com-port <COM_PORT>`.
+   - Run the live hardware suite on the ESP32-S3 over the native USB port (COM3) only. Baseline: the faculty `reference/features_starter.h` was copied over `doorbell_board_starter/features.h`, flashed, and run with `python m3_compute.py board --port COM3 --phase starter`. Then the fast `features.h` was restored, flashed, and run with `python m3_compute.py board --port COM3 --phase fast` (accuracy check, speed sweep with `feat` off and on, `25 ms / 10 ms`, `13 MFCCs`). Arduino Tools: ESP32S3 Dev Module, USB CDC On Boot = Enabled, PSRAM = OPI PSRAM, Flash Size = 16MB, custom `partitions.csv` in the sketch folder (`spiffs` partition 0x960000, `fs_total` = 9,830,400).
 
 ## 5. Observations
 
@@ -66,9 +66,12 @@ Laptop C++ (`g++ -O2`) `compute()` latency and return wire rate:
 | `fs8k_mel40` | 20,000.0 | 1,268.71 | 5.97 | 212.5x | 181 | 9,050.0 |
 
 Generated evidence plots:
-- `plots/mission3_numpy_logmel_classes.png`
-- `plots/mission3_cpp_vs_numpy_diff.png`
-- `plots/mission3_speedup_and_bandwidth.png`
+
+![Log-mel features of one clip per class (NumPy)](../plots/mission3_numpy_logmel_classes.png)
+
+![Fast C++ against NumPy, difference in dB](../plots/mission3_cpp_vs_numpy_diff.png)
+
+![Laptop speed-up and return bandwidth](../plots/mission3_speedup_and_bandwidth.png)
 
 ### B. ESP32-S3 Board Measurements (Friday & Saturday Board Slots)
 
@@ -97,6 +100,8 @@ Full speed sweep (fast `features.h`, 10 s of audio, native USB):
 | 16 | 420 / 195 | 66 / 433 | 0 / 160 | 786 / 1,822 |
 | 0 (max) | 423 / 193 | 65 / 434 | 434 / 179 | 844 / 1,727 |
 
+![Board speed sweep: lost features against stream speed, feat off and on](../plots/mission3_board_timing_20261128_171506.png)
+
 Note on the plot: the `feat=False` line sits at 0 because no features are expected in that mode, so "lost features" is always 0. It does not mean nothing was lost: the table above shows sequence gaps and bad CRCs from 8x upwards even with features off.
 
 ## 6. Analysis
@@ -116,6 +121,8 @@ Note on the plot: the `feat=False` line sits at 0 because no features are expect
   - Starter `features.h`: 1,863,402 us per frame, about **93x over** the 20,000 us budget. Only 16 of 499 frames came back and the lag grew to 29.6 s.
   - Fast `features.h`: 571 us per frame (max 620 us), about **35x inside** the budget, with 499 of 499 frames and zero lost. That is a **3,263x** speed-up over the starter on the board, and every output is within 4.6e-05 dB of NumPy on the same quantised samples (limit 0.05 dB).
   - 25 ms / 10 ms: 582 us against a 10,000 us budget (17x margin), output rate doubles to 18,100 B/s. 13 MFCCs: 598 us, return rate falls to 3,650 B/s.
+- **Prediction against measurement (starter):** we predicted `40–120 ms` per frame (about `0.16–0.49 us` per trig call). The board measured **1,863 ms** per frame, `15–47x` slower than predicted. Dividing by the `246,720` trig calls per frame gives about `7.6 us` (roughly `1,800` cycles at 240 MHz) per call, so our per-call estimate was far too optimistic. A likely cause, not separately measured, is that `cosf`/`sinf` in the C library work in double precision internally and the ESP32-S3 has a single-precision FPU only, so double arithmetic runs in software. This is why "the board is the judge": the laptop figure (`4,697 us`) is about `400x` smaller than the board figure, so a laptop benchmark alone would have badly under-estimated the problem. The fast version's prediction (`< 1,000 us`, `> 20x` headroom) held: measured `571 us`, `35x` headroom.
+- **Limitation:** the brief asks to compare the starter on the USB and COM ports. Only the native USB port was measured, so that comparison is not reported.
 - **Bottleneck (speed sweep):** the highest speed with zero loss is **4x real time both with features off and with features on**. At 8x, sequence gaps and bad CRCs already appear with features off, so the **pipe (the receive path and link) is the bottleneck**, not the compute. Compute only needs about 570 us per frame, and the frame budget at 4x real time is still 5,000 us.
 
 ## 7. What We Learnt
@@ -123,7 +130,25 @@ Note on the plot: the `feat=False` line sits at 0 because no features are expect
 1. Never evaluate trigonometric functions (`cosf`/`sinf`) inside real-time DSP inner loops when twiddle factors depend only on fixed `nfft`.
 2. Sparse representation of triangular mel filterbanks eliminates >96% of multiply-adds with zero accuracy loss.
 3. Comparing board output against NumPy **on the exact same quantised samples (`xhat`)** cleanly isolates arithmetic error (`< 0.0002 dB` here) from quantisation error (Mission 5).
+4. A prediction from code inspection can be off by an order of magnitude: the starter ran `15–47x` slower on the board than we predicted, which a laptop benchmark would not have shown. Measure on the target.
+5. After the fix, compute uses only about `3%` of the `20 ms` budget (`571 us`). The limit is the pipe: at `8x` real time packets are already lost with features off, so the highest zero-loss speed is `4x` both with and without features.
+6. Read loss from `seq_gaps` and `bad_crc`, not only from `lost_features`: with features off, `lost_features` stays at `0` even while packets are being dropped.
 
 ## 8. LLM Log
 
-See [llm_log_mission3.md](llm_log_mission3.md) for the pre-Mission 3 ESP32-S3 512-point FFT timing estimate and optimization discussion log.
+Full log: `docs/llm_log_mission3.md` (reproduced here).
+
+**Entry 1: pre-Mission 3 question (logged before measuring on the board)**
+- **Prompt:** "How long does a 512-point FFT take on an ESP32-S3?"
+- **Answer summary:** the ESP32-S3 has dual 240 MHz cores with a single-precision FPU. A naive DFT with `cosf`/`sinf` in the loop (about `123k` trig evaluations for `nfft=512`, `win=480`) would take tens of milliseconds (`40-120 ms`), missing the `20 ms` hop. A pure-C++ radix-2 FFT with precomputed twiddles typically takes `150-600 us`, and ESP-DSP can reach `40-120 us`.
+- **What the board showed:** the starter measured **1,863 ms** per frame, `15-47x` slower than the LLM's `40-120 ms`, so the board proved this claim wrong. The fast version's estimate held: `571 us` measured for the whole frame (window, FFT, mel, log).
+
+**Entry 2: optimization hints**
+- **Question:** "What algorithmic bottlenecks exist in starter `features.h` and how can I speed it up in pure C++ while keeping all outputs within 0.05 dB of NumPy?"
+- **Hints used:** replace the textbook DFT with an in-place radix-2 FFT (`2,304` butterflies) with bit-reversal and twiddle tables built once in `begin()`; window and zero-pad in one pass; store only the non-zero range of each mel triangle; compute window, twiddles and mel weights in `double` in `begin()`.
+- **Verification:** all outputs compared against NumPy on the same quantised samples: `0.000080 dB` worst case on the laptop (`7,056` frames) and `0.000046 dB` on the board.
+
+**Entry 3: reading the board results and drafting the analysis (AI assistant)**
+- **Prompt:** the board result CSVs were pasted and the assistant was asked to check the report against the brief.
+- **How it was used:** to fill the board tables, to point out that the prediction gap needed explaining, to read the speed sweep (the pipe, not the compute, is the limit from `8x`), and to draft analysis wording.
+- **Verification:** every number in section 5B was checked against `results/m3_board_20261128_170930.csv` and `results/m3_board_20261128_171506.csv`. The double-precision explanation for the starter's slowness is a hypothesis and was not measured separately.
