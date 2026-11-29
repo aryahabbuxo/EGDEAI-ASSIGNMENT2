@@ -1,0 +1,4 @@
+port,baud,sample_rate,format,bytes_sent,send_time_s,result
+/dev/ttyACM0,115200,16000,Int16,32000,2.8421,Not real-time
+/dev/ttyACM0,921600,16000,Int16,32000,1.0073,Approximately real-time
+/dev/ttyACM0,2000000,16000,Int16,32000,1.002,Approximately real-time

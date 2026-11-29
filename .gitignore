@@ -7,3 +7,6 @@ __pycache__/
 .pytest_cache/
 team_*_preview.wav
 results/*.tmp
+
+tools/bench_fast
+tools/bench_starter

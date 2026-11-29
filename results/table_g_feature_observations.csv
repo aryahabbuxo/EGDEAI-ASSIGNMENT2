@@ -1,0 +1,6 @@
+metric,value
+Returned feature values (silence),All -100
+Approximate compute_us (subsequent frames),1850000
+Lag behaviour,Increased progressively
+Detected CRC errors,0
+Interpretation,Board-side processing unable to keep pace

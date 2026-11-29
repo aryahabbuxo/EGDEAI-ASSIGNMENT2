@@ -16,38 +16,65 @@ Each member holds every role (`Builder`, `Measurer`, `Skeptic`, `Scribe`) at lea
 
 ## 2. Consolidated LLM Log
 
-*(Per README §6: record every LLM prompt, summary of its answer, and how we verified it on the board or in code.)*
+The LLM was used as a technical assistant for understanding concepts, planning experiments,
+debugging implementations, interpreting measurements and improving documentation.
+The summaries below describe documented use and experimental verification; they are not
+verbatim transcripts of every interaction.
 
-### Pre-Mission 1 (Required)
-- **Prompt:** *"How many bytes per second can I send to an ESP32-S3 over USB?"*
-- **Owner:** Kanishk
-- **LLM Answer:** `[FILL FROM KANISHK]`
-- **Board / Empirical Check:** `[FILL FROM MISSION 1]`
+### Mission 1 — Communication and Data Transfer
 
-### Mission 1 & Mission 2
-| Mission | Member | Prompt / Question | LLM Answer Summary | Verification / Outcome |
-|---|---|---|---|---|
-| Mission 1 | `[Name]` | `[Prompt]` | `[Answer]` | `[Verified on board]` |
-| Mission 2 | `[Name]` | `[Prompt]` | `[Answer]` | `[Verified on board]` |
+- **Documented initial question:** How many bytes per second can I send to an ESP32-S3 over USB?
+- **Answer summary:** Throughput depends on the interface, baud rate, packet overhead and board workload. Theoretical bandwidth alone is insufficient, so different interfaces, baud rates, packet sizes and data formats should be measured.
+- **How it was used:** This informed the comparison of both serial interfaces, throughput measurements at different nominal baud rates, packet-size tests and real-time audio transmission experiments.
+- **Verification:** Board measurements were recorded in the Mission 1 report and supporting CSV files. Both interfaces and multiple audio configurations were experimentally evaluated. Feature-return measurements also identified onboard computation as a bottleneck.
 
-### Pre-Mission 3 & Mission 3 (Required)
-- See detailed log in [docs/llm_log_mission3.md](llm_log_mission3.md) (includes the required *"How long does a 512-point FFT take on an ESP32-S3?"* prompt and optimization verification: `4,697.09 us` starter vs `13.15 us` fast on laptop, `<= 0.000080 dB` vs NumPy).
+### Mission 2 — Sampling, Quantisation and Storage
 
-### Mission 4 & Mission 5
-| Mission | Member | Prompt / Question | LLM Answer Summary | Verification / Outcome |
-|---|---|---|---|---|
-| Mission 4 | Anushka | See [docs/mission4_report.md §8](mission4_report.md#8-llm-log) | Explanations of the `first_sample` shift and its fix, the `frames_ok` count and the COM speed cap | Verified on the board: shift `0`, `lost_features = 5`, `zero_loss = True`, COM 2.82x, USB 5x (`results/m4_board_20261128_221459.csv`, `results/m4_effective_speed_20261128_2220.csv`) |
-| Mission 5 | Anushka | See [docs/mission5_record.md §8](mission5_record.md#8-llm-log) | Splitting the board-vs-laptop difference into input and arithmetic parts, building the nearest-centroid classifier, and the 800 Hz alias | Verified on the board: arithmetic part ≤ `0.00033 dB`, int16 accuracy identical to laptop on all 50 splits, band 15 (797 Hz) largest 8 kHz difference (`results/m5_summary.csv`, `results/m5_classifier_50splits.csv`, `results/m5_per_band.csv`) |
+- **LLM assistance summary:** Assistance was used to understand quantisation, SQNR, aliasing, antialias filtering, memory allocation and persistent storage; plan experiments; troubleshoot transmission and storage issues; and interpret results.
+- **How it was used:** The work included quantisation and aliasing analysis, SRAM and PSRAM capacity experiments, LittleFS SAVE/DUMP implementation and integrity verification.
+- **Verification:** Offline measurements, board experiments, CRC checks and a byte-for-byte comparison after a power cycle were used to verify the results. The complete recording was successfully recovered from flash after power loss.
+
+### Mission 3 — Embedded Feature Computation
+
+See [docs/llm_log_mission3.md](llm_log_mission3.md) for the detailed log, including the FFT performance question, optimization approach and verification against the NumPy reference.
+
+### Mission 4 — Data Loss and Label Alignment
+
+See [docs/mission4_report.md §8](mission4_report.md#8-llm-log) for the documented LLM assistance and verification of packet-loss accounting, label alignment and processing performance.
+
+### Mission 5 — Dataset Shift and Classification
+
+See [docs/mission5_record.md §8](mission5_record.md#8-llm-log) for the documented LLM assistance and verification of board-versus-laptop feature comparison, classification, quantisation and aliasing analysis.
 
 ---
 
 ## 3. Team Reflection
 
-1. **What worked well in our role rotation and hand-offs:**  
-   `[FILL ON SUNDAY EVENING]`
-2. **Where predictions differed most from board measurements (and what the Skeptic caught):**  
-   `[FILL ON SUNDAY EVENING]`
-3. **What slowed us down (Tools settings, ports, buffer limits) and how we fixed it:**  
-   `[FILL ON SUNDAY EVENING]`
-4. **How we used LLMs safely (and any time the board proved an LLM claim wrong):**  
-   `[FILL ON SUNDAY EVENING]`
+1. **What worked well in our role rotation and hand-offs:**
+
+   Having different mission objectives allowed the team to work through communication,
+   storage, feature computation, data-loss handling and classification as connected stages.
+   The results and code from earlier missions provided a foundation for later experiments.
+
+2. **Where predictions differed most from board measurements (and what the Skeptic caught):**
+
+   The feature-computation workload initially could not keep up with real-time audio
+   processing. Optimization in Mission 3 substantially improved processing performance.
+   Mission 4 also highlighted the importance of accounting for missing packets when
+   aligning frames and labels, rather than assuming that transmitted data always produces
+   correctly aligned features.
+
+3. **What slowed us down (Tools settings, ports, buffer limits) and how we fixed it:**
+
+   Identifying the two serial interfaces, dealing with memory allocation limits, configuring
+   board storage and separating communication problems from processing limitations took
+   additional experimentation. We addressed these through interface comparisons, controlled
+   transmission tests, memory-capacity experiments and repeated verification.
+
+4. **How we used LLMs safely (and any time the board proved an LLM claim wrong):**
+
+   LLMs were used for technical explanations, experiment planning, debugging assistance
+   and interpreting results. Their suggestions were treated as guidance rather than
+   measurements. Board tests, code tests, recorded outputs, CRC checks and numerical
+   comparisons were used to validate the conclusions. Experimental results were preferred
+   over unverified assumptions.

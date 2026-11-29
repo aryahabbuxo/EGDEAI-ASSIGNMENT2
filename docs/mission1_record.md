@@ -5,12 +5,13 @@
 Investigate audio streaming bandwidth, communication throughput, packet overhead, real-time transmission feasibility and feature-return bandwidth between a laptop and the ESP32-S3 board.
 
 ### Background
-Audio bandwidth depends on sampling rate and representation. At 16 kHz, Float32 uses 4 bytes per sample, Int16 uses 2 bytes per sample and Int8 uses 1 byte per sample. UART transmission requires additional framing bits, so its practical capacity is lower than its nominal baud rate. Packet headers and CRC add further communication overhead.
-
-The experiment used an ESP32-S3 DevKitC-1 N16R8. Two serial interfaces were observed: /dev/ttyACM0 (USB Single Serial) and /dev/ttyACM1 (USB JTAG/serial interface). The board reported a CPU frequency of 240 MHz and 16 MB flash.
+The experiment used an ESP32-S3 DevKitC-1 N16R8. Two serial interfaces were identified on Linux: `/dev/ttyACM0`, connected through the QinHeng USB-to-serial (USB-UART) bridge, and `/dev/ttyACM1`, the ESP32-S3's native USB JTAG/serial interface. The board reported a CPU frequency of 240 MHz and 16 MB flash.
 
 ### Prediction
 - Raw audio bandwidth should increase proportionally with sample rate and bytes per sample.
+- At 16 kHz, the predicted raw bandwidth is 64,000 B/s for Float32, 32,000 B/s for Int16 and 16,000 B/s for Int8.
+- With 320 samples per packet and 13 bytes of packet overhead, the predicted total transmission rates at 16 kHz are approximately 64,650 B/s for Float32, 32,650 B/s for Int16 and 16,650 B/s for Int8.
+- At 115200 baud, assuming 10 transmitted bits per byte, the ideal UART payload capacity is 11,520 B/s. Therefore, none of the 16 kHz raw audio formats is expected to fit within this limit.
 - Higher UART baud rates should improve throughput on the UART-like interface.
 - Native USB throughput should be less dependent on the nominal baud parameter.
 - Larger packets should reduce relative packet overhead and improve maximum throughput.
@@ -78,6 +79,8 @@ The experiment used 32,000 bytes of 16 kHz Int16 audio, 2 Mbps, speed=0 and feat
 | 320 | 51 | 0.072490 s | ~441,443 B/s |
 | 1024 | 17 | 0.059159 s | ~540,923 B/s |
 
+Port attribution limitation: The original packet-size sweep script and terminal log were not preserved, so the port used for this sweep could not be independently verified. The measured throughput values are retained as recorded. Values exceeding the conventional UART throughput ceiling suggest that the sweep may have used the native USB interface, but this cannot be conclusively established from the available artifacts.
+
 All packet-size tests successfully received 16,000 samples with no CRC errors, sequence gaps or UART errors.
 
 #### F. Real-time feasibility matrix
@@ -91,7 +94,19 @@ Tests used /dev/ttyACM0 at 2 Mbps, speed=1, feat=False and store=none.
 | 8 kHz | Int16 | 16,000 | 1.001890 s | Real-time |
 | 8 kHz | Int8 | 8,000 | 1.001218 s | Real-time |
 
-All tests reported no CRC errors, sequence gaps, duplicate frames or UART errors.
+#### Additional verified matrix — ACM1 (native USB)
+
+A separate matrix was verified on `/dev/ttyACM1` at 2 Mbps, using speed=1, feat=False and store=none.
+
+| Sample rate | Format | Bytes sent | Send time | Board time | Result |
+|---|---|---:|---:|---:|---|
+| 16 kHz | Float32 | 64,000 | 1.0031 s | 986 ms | Real-time |
+| 16 kHz | Int16 | 32,000 | 1.0017 s | 983 ms | Real-time |
+| 16 kHz | Int8 | 16,000 | 1.0013 s | 981 ms | Real-time |
+| 8 kHz | Int16 | 16,000 | 1.0016 s | 963 ms | Real-time |
+| 8 kHz | Int8 | 8,000 | 1.0013 s | 961 ms | Real-time |
+
+All five tests reported zero CRC errors, length errors, sequence gaps, duplicate frames and UART errors.
 
 #### G. Feature-return experiment
 Settings: 16 kHz Int16, 40 mel bands, 480-sample window, 320-sample hop, speed=1, feat=True.
@@ -106,20 +121,21 @@ Settings: 16 kHz Int16, 40 mel bands, 480-sample window, 320-sample hop, speed=1
 | Feature dtype | float32 |
 | Feature bytes per frame | 160 bytes |
 | Nominal feature payload bandwidth | ~8,000 B/s |
+| Estimated wire bandwidth (including framing) | ~9,050 B/s |
 | Audio send time | 1.002070 s |
 
 Returned features were all -100 for the silence input. The measured compute_us values were approximately 1.85 million microseconds for the subsequent frames and lag_s increased progressively. The board did not keep up with the real-time feature-processing workload.
 
 ### Analysis
-The /dev/ttyACM0 throughput measurements scaled with nominal baud rate and closely approached the ideal UART payload ceiling at higher baud settings. The /dev/ttyACM1 measurements remained around 400 KB/s across the nominal baud settings, indicating that this interface behaved differently from a conventional baud-limited UART link.
+The `/dev/ttyACM0` throughput measurements scaled with the nominal baud rate and closely approached the ideal UART payload ceiling at higher baud settings. The `/dev/ttyACM1` measurements remained around 400 KB/s across the nominal baud settings, indicating that this interface behaved differently from a conventional baud-limited UART link.
 
 The 16 kHz Int16 stream could not be delivered in real time at 115200 baud because its raw bandwidth requirement of 32,000 B/s exceeded the ideal UART capacity of 11,520 B/s. At 921600 and 2 Mbps, the stream was delivered approximately in real time.
 
-Maximum throughput increased as packet size increased. Larger packets reduced the number of transmitted frames and the relative overhead associated with framing and CRC.
+Maximum throughput increased as packet size increased. Larger packets reduced the number of transmitted frames and the relative overhead associated with framing and CRC. However, the port used for the packet-size sweep could not be independently verified because the original script and terminal log were not preserved.
 
-All five tested audio configurations were transmitted in real time at 2 Mbps. The raw audio bandwidth requirement of each configuration was below the ideal capacity of the link.
+All five tested audio configurations were transmitted in real time at 2 Mbps on both tested interfaces in their respective real-time matrices. The raw audio bandwidth requirements of these configurations were compatible with the measured transmission performance.
 
-The theoretical feature payload bandwidth was approximately 8 KB/s for 40 float32 bands at 50 nominal frames per second. However, the board returned only 6 of 49 expected feature frames. The absence of CRC errors indicates that the observed problem was not detected packet corruption. The increasing processing lag and low returned-frame count indicate that the current board-side feature implementation could not keep pace with the real-time workload. This is a processing limitation that will be investigated and optimized in Mission 3.
+The theoretical feature payload bandwidth was approximately 8 KB/s for 40 float32 bands at a nominal 50 frames per second. Including the estimated packet framing and overhead, the wire bandwidth was approximately 9,050 B/s. However, the board returned only 6 of the 49 expected feature frames. The absence of CRC errors indicates that the observed problem was not detected packet corruption. The increasing processing lag and low returned-frame count indicate that the current board-side feature implementation could not keep pace with the real-time workload. This processing limitation will be investigated and optimized in Mission 3.
 
 ### What we learnt
 - Audio representation and sampling rate directly affect bandwidth requirements.
@@ -131,4 +147,9 @@ The theoretical feature payload bandwidth was approximately 8 KB/s for 40 float3
 - Mission 3 will focus on optimizing feature extraction and measuring its computational cost.
 
 ### LLM log
-AI assistance was used to help structure experiment scripts, explain bandwidth calculations, organize measured results into tables, generate plotting scripts and interpret the measurements. Experimental values in this record were taken from the team's actual terminal outputs. AI assistance did not replace the physical experiments.
+
+**Initial question:** How many bytes per second can I send to an ESP32-S3 over USB?
+
+**LLM response summary:** The achievable data rate depends on the interface being used, the transmission protocol, packet overhead, and the board's processing workload. A conventional UART connection is constrained by its baud rate, while the native USB interface may behave differently. Theoretical bandwidth alone is insufficient to establish actual throughput, so measurements should be performed at different baud rates, packet sizes and data formats.
+
+**How the response influenced the experiment:** This led to testing both serial interfaces, comparing throughput at multiple nominal baud rates, varying packet sizes, and measuring real-time transmission for different sample rates and formats. Feature-return performance was also tested separately to distinguish transmission limitations from onboard processing limitations.

@@ -1,0 +1,2 @@
+sample_rate,format,bands,window_samples,hop_samples,speed,feat,expected_frames,returned_frames,lost_frames,bad_crc_back,feature_shape,feature_dtype,feature_bytes_frame,payload_B_s,estimated_wire_B_s,send_time_s
+16000,Int16,40,480,320,1,True,49,6,43,0,6x40,float32,160,8000,9050,1.00207
