@@ -10,3 +10,12 @@ results/*.tmp
 
 tools/bench_fast
 tools/bench_starter
+
+# Local environments
+venv/
+
+# OS files
+.DS_Store
+
+# Logs
+*.log

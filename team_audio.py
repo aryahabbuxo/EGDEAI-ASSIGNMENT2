@@ -44,9 +44,9 @@ _POOL = None
 def _pool():
     global _POOL
     if _POOL is None:
-        path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "speech_pool.npz")
+        path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "data", "speech_pool.npz")
         if not os.path.exists(path):
-            raise FileNotFoundError("speech_pool.npz must be in the same folder as team_audio.py")
+            raise FileNotFoundError("speech_pool.npz must be in the data/ folder next to team_audio.py")
         d = np.load(path)
         _POOL = {k: d[k] for k in d.files}
     return _POOL

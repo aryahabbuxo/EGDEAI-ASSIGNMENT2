@@ -13,6 +13,7 @@ and writes `team05_dataset.npz` containing:
 from __future__ import annotations
 
 import argparse
+import os
 from collections import Counter
 from typing import Any
 
@@ -146,7 +147,7 @@ def inspect_dataset(path: str) -> dict[str, Any]:
 
 def _main() -> None:
     ap = argparse.ArgumentParser(description="Inspect a saved Mission 4 dataset (.npz).")
-    ap.add_argument("dataset", nargs="?", default="team05_dataset.npz", help="Path to .npz dataset")
+    ap.add_argument("dataset", nargs="?", default=os.path.join(os.path.dirname(os.path.abspath(__file__)), "data", "team05_dataset.npz"), help="Path to .npz dataset")
     args = ap.parse_args()
     info = inspect_dataset(args.dataset)
     print(f"Dataset: {args.dataset}")

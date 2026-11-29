@@ -1,7 +1,7 @@
 """
 m2_study.py -- Mission 2 offline study (no board needed): aliasing spectra + SQNR.
 
-    python m2_study.py            # writes plots/m2_*.png and results/m2_*.csv, prints a summary
+    python -m experiments.mission2.m2_study    # writes plots/mission2/m2_*.png and results/mission2/m2_*.csv, prints a summary
 """
 from __future__ import annotations
 import csv, os
@@ -14,7 +14,10 @@ import settings as cfg
 from quantise import quantise, sqnr_db
 from team_audio import clip_list, get_clip
 
-os.makedirs("plots", exist_ok=True); os.makedirs("results", exist_ok=True)
+_REPO_ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+_PLOTS_DIR = os.path.join(_REPO_ROOT, "plots", "mission2")
+_RESULTS_DIR = os.path.join(_REPO_ROOT, "results", "mission2")
+os.makedirs(_PLOTS_DIR, exist_ok=True); os.makedirs(_RESULTS_DIR, exist_ok=True)
 TEAM = cfg.TEAM
 clips = clip_list(TEAM)
 sil_ids = [i for i, l in clips if l == "_silence"]
@@ -56,9 +59,9 @@ for a, (t, fs, x) in zip(ax, panels):
     for pf, pd in top_peaks(f, db):
         peak_rows.append((t, round(pf, 1), round(pd, 1)))
 ax[0].set_ylabel("dB")
-plt.tight_layout(); plt.savefig("plots/m2_alias_spectra.png", dpi=130); plt.close()
+plt.tight_layout(); plt.savefig(os.path.join(_PLOTS_DIR, "m2_alias_spectra.png"), dpi=130); plt.close()
 
-with open("results/m2_alias_peaks.csv", "w", newline="") as fh:
+with open(os.path.join(_RESULTS_DIR, "m2_alias_peaks.csv"), "w", newline="") as fh:
     w = csv.writer(fh); w.writerow(["panel", "peak_hz", "level_db"]); w.writerows(peak_rows)
 
 peaks48 = [r for r in peak_rows if r[0].startswith("48")]
@@ -96,7 +99,7 @@ run("silence", sil_ids, 16000, True)
 wp = np.mean([peak(get_clip(TEAM, i, 16000, True)) for i in word_ids[:12]])
 sp = np.mean([peak(get_clip(TEAM, i, 16000, True)) for i in sil_ids[:12]])
 
-with open("results/m2_sqnr.csv", "w", newline="") as fh:
+with open(os.path.join(_RESULTS_DIR, "m2_sqnr.csv"), "w", newline="") as fh:
     w = csv.writer(fh); w.writerow(["clip_type", "fs", "fmt", "scale", "sqnr_db_mean", "sqnr_db_min"]); w.writerows(rows)
 print("\n== SQNR (mean over 12 clips, 16 kHz, antialias) ==")
 print(f"{'clip':8}{'fmt':5}{'S':>7}{'mean dB':>10}{'min dB':>9}")
@@ -109,7 +112,7 @@ lab = [f"{r[0]}\n{r[2]} S={r[3]}" for r in rows]
 a.bar(range(len(rows)), [r[4] for r in rows], color=["#4c72b0" if r[2] == "i16" else "#dd8452" for r in rows])
 a.set_xticks(range(len(rows))); a.set_xticklabels(lab, fontsize=6, rotation=60); a.set_ylabel("SQNR (dB)")
 a.set_title("SQNR by format / scale"); a.grid(axis="y", alpha=.3)
-plt.tight_layout(); plt.savefig("plots/m2_sqnr.png", dpi=130); plt.close()
+plt.tight_layout(); plt.savefig(os.path.join(_PLOTS_DIR, "m2_sqnr.png"), dpi=130); plt.close()
 
 # ---------- 3. data rate for the candidate configs ----------
 print("\n== Bytes/s on the wire (320-sample packets, 13 B overhead) ==")

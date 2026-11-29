@@ -3,7 +3,7 @@
 **Team 5 (Edgy)** | AI255TBD Edge AI, Module 2 ("The Doorbell's Ears")
 **Role Rotation (Mission 5):** Builder: **Anushka Phookan** | Measurer: Arya | Skeptic (cross-check): Bhavanish | Scribe: Kanishk  
 **Board runs and analysis:** 28 Nov 2026, ESP32-S3 on the native USB port, sketch commit `d1f247a` with the fast `features.h`.
-**Raw data:** `results/m5_board_<setting>.npz` (board frames), `results/m5_summary.csv`, `results/m5_per_band.csv`, `results/m5_per_class.csv`, `results/m5_classifier.csv`, `results/m5_classifier_50splits.csv`, `plots/m5_diff_heatmaps.png`. Code: `m5_shift.py`, `classifier.py`, `tests/test_mission5.py`.
+**Raw data:** `results/mission5/m5_board_<setting>.npz` (board frames), `results/mission5/m5_summary.csv`, `results/mission5/m5_per_band.csv`, `results/mission5/m5_per_class.csv`, `results/mission5/m5_classifier.csv`, `results/mission5/m5_classifier_50splits.csv`, `plots/mission5/m5_diff_heatmaps.png`. Code: `experiments/mission5/m5_shift.py`, `classifier.py`, `tests/test_mission5.py`.
 
 ---
 
@@ -32,14 +32,14 @@ From the README clues, Mission 2's results, and a rehearsal in which we ran ever
 1. **int16, S = 1:** almost no difference. Quantisation noise at 16 bits is far below the speech (Mission 2: SQNR 77.6 dB on words), and the board matched NumPy within 0.000061 dB in Mission 4.
 2. **int8, S = 1:** quantisation noise is about 256 times larger (48 dB higher). It sets a floor under the quietest bands, so board values there will be **higher** than the laptop's, and `_silence` (the quietest class) will differ most.
 3. **int8, smaller S:** a smaller S lowers the noise floor, but samples louder than S clip. The loudest Team 5 clip peaks at 0.701, so S = 0.75 should not clip and S = 0.5 should clip loud words.
-4. **8 kHz without the filter:** Mission 2 (`docs/mission2_record.md` §5.1) found a 7,200 Hz component that folds to 8,000 − 7,200 = **800 Hz** at 8 kHz. The board's 8 kHz features should show a large difference in the mel bands around 800 Hz.
+4. **8 kHz without the filter:** Mission 2 (`docs/missions/mission2_record.md` §5.1) found a 7,200 Hz component that folds to 8,000 − 7,200 = **800 Hz** at 8 kHz. The board's 8 kHz features should show a large difference in the mel bands around 800 Hz.
 5. **Arithmetic part:** below 0.001 dB everywhere (the rehearsal gave at most 0.00012 dB).
 
 ---
 
 ## 4. Method
 
-1. `python m5_shift.py board --port /dev/cu.usbmodem101`: streams all 144 clips once per setting at `speed = 1`, features on, `store = "none"`, 320 samples per packet, and saves every returned frame.
+1. `python -m experiments.mission5.m5_shift board --port /dev/cu.usbmodem101`: streams all 144 clips once per setting at `speed = 1`, features on, `store = "none"`, 320 samples per packet, and saves every returned frame.
 
    | Setting | fs | Filter on board audio | Format | S | win / hop / nfft | Audio bytes/s |
    |---|---:|---|---|---:|---|---:|
@@ -49,8 +49,8 @@ From the README clues, Mission 2's results, and a rehearsal in which we ran ever
    | `i8_S0.5` | 16,000 | on | int8 | 0.5 | 480 / 320 / 512 | 16,000 |
    | `8k_nofilter_i16` | 8,000 | **off** | int16 | 1.0 | 240 / 160 / 256 | 16,000 |
 
-   All settings use 30 ms windows, 20 ms hops and 40 mel bands (the 8 kHz framing is the `fs8k_mel40` entry in `settings.py`). S = 0.75 is the best fixed int8 scale for words in Mission 2 (`docs/mission2_record.md` §5.2).
-2. `python m5_shift.py analyse`: keeps the 49 frames that lie wholly inside each clip (7,056 frames per setting), computes laptop, NumPy-on-quantised and board features for the same frames, and reports mean and worst |difference| overall, per band and per class, a class × band heat map, and the classifier.
+   All settings use 30 ms windows, 20 ms hops and 40 mel bands (the 8 kHz framing is the `fs8k_mel40` entry in `settings.py`). S = 0.75 is the best fixed int8 scale for words in Mission 2 (`docs/missions/mission2_record.md` §5.2).
+2. `python -m experiments.mission5.m5_shift analyse`: keeps the 49 frames that lie wholly inside each clip (7,056 frames per setting), computes laptop, NumPy-on-quantised and board features for the same frames, and reports mean and worst |difference| overall, per band and per class, a class × band heat map, and the classifier.
 
 ---
 
@@ -68,7 +68,7 @@ From the README clues, Mission 2's results, and a rehearsal in which we ran ever
 
 (`frames_ok` includes the END frame, see Mission 4.)
 
-### B. Board against laptop, 7,056 frames per setting (`results/m5_summary.csv`)
+### B. Board against laptop, 7,056 frames per setting (`results/mission5/m5_summary.csv`)
 
 | Setting | Mean \|board − laptop\| | Worst | Signed mean (board − laptop) | Input part: mean / worst | Arithmetic part: worst |
 |---|---:|---:|---:|---:|---:|
@@ -78,7 +78,7 @@ From the README clues, Mission 2's results, and a rehearsal in which we ran ever
 | `i8_S0.5` | 0.81 dB | 26.4 dB | +0.42 dB | 0.81 / 26.4 dB | 0.000053 dB |
 | `8k_nofilter_i16` | 8.37 dB | 55.4 dB | +8.22 dB | 8.37 / 55.4 dB | 0.000328 dB |
 
-### C. Per class: mean \|board − laptop\| in dB (`results/m5_per_class.csv`)
+### C. Per class: mean \|board − laptop\| in dB (`results/mission5/m5_per_class.csv`)
 
 | Setting | on | off | stop | go | _unknown | _silence |
 |---|---:|---:|---:|---:|---:|---:|
@@ -98,9 +98,9 @@ Worst \|board − laptop\| per class, in dB:
 | `i8_S0.5` | 26.4 | 23.9 | 22.8 | 22.9 | 18.0 | 11.1 |
 | `8k_nofilter_i16` | 54.6 | 53.3 | 53.8 | 55.4 | 54.6 | 55.0 |
 
-### D. Per band (`results/m5_per_band.csv`, `plots/m5_diff_heatmaps.png`)
+### D. Per band (`results/mission5/m5_per_band.csv`, `plots/mission5/m5_diff_heatmaps.png`)
 
-The mean and worst difference for each of the 40 bands in every setting are in `results/m5_per_band.csv`; the class × band means are drawn in `plots/m5_diff_heatmaps.png`.
+The mean and worst difference for each of the 40 bands in every setting are in `results/mission5/m5_per_band.csv`; the class × band means are drawn in `plots/mission5/m5_diff_heatmaps.png`.
 
 
 - **int8:** the largest mean differences are in the low mel bands 2–6 (about 110–470 Hz; e.g. `i8_S1` band 3: 2.12 dB) and in `_silence` (heat maps). For `i8_S0.5`, bands 20–22 (about 1.7–2.4 kHz) join the top six. The worst single values are in band 2 (`i8_S1`, 17.0 dB), band 10 (`i8_S0.75`, 14.2 dB) and band 21 (`i8_S0.5`, 26.4 dB).
@@ -116,7 +116,7 @@ The mean and worst difference for each of the 40 bands in every setting are in `
 
 For `i8_S0.5`, 314 of the 7,056 compared frames contain a clipped sample. In those frames the mean \|board − laptop\| in bands 19–22 (about 1.6–2.4 kHz) is 5.00 dB, against 0.86 dB in frames without clipping (all bands: 1.78 vs 0.77 dB). The single worst difference (26.4 dB, clip 2, frame 15, band 21) is in a clipped frame.
 
-### F. Classifier trained on laptop features (`results/m5_classifier.csv`, `results/m5_classifier_50splits.csv`)
+### F. Classifier trained on laptop features (`results/mission5/m5_classifier.csv`, `results/mission5/m5_classifier_50splits.csv`)
 
 | Setting | Test accuracy, laptop features (seed 5) | Test accuracy, board features (seed 5) | 50 splits: laptop | 50 splits: board | 50 splits: board − laptop (min, max) |
 |---|---:|---:|---:|---:|---:|
@@ -162,5 +162,5 @@ Chance is 16.7% (6 classes).
 
 | Date | Prompt / Question | Summary of LLM Answer | How We Verified / Used It |
 |---|---|---|---|
-| 2026-11-28 | How should the laptop-against-board difference be split into causes, and how should the README's nearest-centroid classifier be built? | Compare board with NumPy on the same quantised samples (arithmetic) and NumPy-on-quantised with laptop (input); classifier on per-clip mean and standard deviation per band, standardised with training statistics. | Arithmetic part ≤ 0.00033 dB on the board (`results/m5_summary.csv`); classifier tested in `tests/test_mission5.py`; board int16 accuracy identical to laptop on all 50 splits (`results/m5_classifier_50splits.csv`). |
-| 2026-11-28 | Why does the 8 kHz unfiltered setting differ most around band 15? | The 7,200 Hz component folds to 8,000 − 7,200 = 800 Hz without the filter. | Band 15 is centred on 797 Hz and has the largest mean difference, 35.6 dB (`results/m5_per_band.csv`). |
+| 2026-11-28 | How should the laptop-against-board difference be split into causes, and how should the README's nearest-centroid classifier be built? | Compare board with NumPy on the same quantised samples (arithmetic) and NumPy-on-quantised with laptop (input); classifier on per-clip mean and standard deviation per band, standardised with training statistics. | Arithmetic part ≤ 0.00033 dB on the board (`results/mission5/m5_summary.csv`); classifier tested in `tests/test_mission5.py`; board int16 accuracy identical to laptop on all 50 splits (`results/mission5/m5_classifier_50splits.csv`). |
+| 2026-11-28 | Why does the 8 kHz unfiltered setting differ most around band 15? | The 7,200 Hz component folds to 8,000 − 7,200 = 800 Hz without the filter. | Band 15 is centred on 797 Hz and has the largest mean difference, 35.6 dB (`results/mission5/m5_per_band.csv`). |

@@ -15,7 +15,7 @@ if _ROOT not in sys.path:
     sys.path.insert(0, _ROOT)
 
 import features_np
-import m3_compute
+from experiments.mission3 import m3_compute
 import quantise
 import settings
 from team_audio import CLASSES, CLIPS_PER_CLASS, clip_list, get_clip

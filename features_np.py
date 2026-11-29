@@ -134,6 +134,7 @@ def plot_class_spectrograms(
         out_path = os.path.join(
             os.path.dirname(os.path.abspath(__file__)),
             "plots",
+            "mission3",
             "mission3_numpy_logmel_classes.png",
         )
     os.makedirs(os.path.dirname(out_path), exist_ok=True)

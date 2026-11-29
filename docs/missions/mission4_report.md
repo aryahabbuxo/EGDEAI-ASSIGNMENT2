@@ -3,13 +3,13 @@
 **Team 5 (Edgy)** | AI255TBD Edge AI, Module 2 ("The Doorbell's Ears")  
 **Role Rotation (Mission 4):** Builder: **Anushka Phookan** | Measurer: Arya | Skeptic: Bhavanish | Scribe: Kanishk
 
-> **Status:** Board runs done on 28 Nov 2026 (ESP32-S3 on the native USB port `/dev/cu.usbmodem101` and the COM port `/dev/cu.usbmodem5CE52175601`, macOS). Raw numbers: `results/m4_board_20261128_221459.csv`, `results/m4_effective_speed_20261128_2220.csv`, `results/m4_audit_board_20261128_2305.csv`.
+> **Status:** Board runs done on 28 Nov 2026 (ESP32-S3 on the native USB port `/dev/cu.usbmodem101` and the COM port `/dev/cu.usbmodem5CE52175601`, macOS). Raw numbers: `results/mission4/m4_board_20261128_221459.csv`, `results/mission4/m4_effective_speed_20261128_2220.csv`, `results/mission4/m4_audit_board_20261128_2305.csv`.
 
 ---
 
 ## 1. Aim
 
-Prove that all **144 Team 5 audio clips** stream cleanly from laptop to ESP32-S3 at real time (`speed=1`) with **zero lost or corrupted packets**, verify that our loss-accounting checks catch intentional packet drops (`skip=(10, 11, 200)`), fix the board's sample-counter shift so a lost packet cannot mislabel all subsequent frames, find the fastest zero-loss `speed` on both `USB` and `COM`, build the labelled dataset (`team05_dataset.npz`), and document it in a half-page data card (`data_card.md`).
+Prove that all **144 Team 5 audio clips** stream cleanly from laptop to ESP32-S3 at real time (`speed=1`) with **zero lost or corrupted packets**, verify that our loss-accounting checks catch intentional packet drops (`skip=(10, 11, 200)`), fix the board's sample-counter shift so a lost packet cannot mislabel all subsequent frames, find the fastest zero-loss `speed` on both `USB` and `COM`, build the labelled dataset (`data/team05_dataset.npz`), and document it in a half-page data card (`data_card.md`).
 
 ---
 
@@ -24,7 +24,7 @@ Prove that all **144 Team 5 audio clips** stream cleanly from laptop to ESP32-S3
   - **Sequence number (`seq` u32):** detects *missing* or *duplicated* packets (`seq_gaps`, `dup` in the receive loop of `runStream()` in `doorbell_board_starter.ino`).
   - **CRC32 (`zlib.crc32`):** detects *corrupted* packets (`bad_crc` on the board, `bad_crc_back` on the laptop).
 - **Why `first_sample` shifts in the starter sketch:**
-  - In `doorbell_board_starter/doorbell_board_starter.ino`, `st.samples` is incremented only by the samples in packets that *arrive*. When a packet is dropped, `st.seqGaps` increments (`seq - st.lastSeq - 1`), but `st.samples` does not advance by the missing packet's samples. Every later feature frame's `first_sample` is therefore shifted backward, misaligning `first_sample` against `clip_list()`.
+  - In `firmware/doorbell_board_starter/doorbell_board_starter.ino`, `st.samples` is incremented only by the samples in packets that *arrive*. When a packet is dropped, `st.seqGaps` increments (`seq - st.lastSeq - 1`), but `st.samples` does not advance by the missing packet's samples. Every later feature frame's `first_sample` is therefore shifted backward, misaligning `first_sample` against `clip_list()`.
 
 ---
 
@@ -45,27 +45,27 @@ Written from `settings.py` and the README's formulas before measuring on the boa
    - On `COM` (`921,600` baud = `92,160 B/s` max), `16 kHz i16` requires `32,650 B/s` (`~2.82x` max theoretical link speed, so `seq_gaps > 0` should appear around `speed = 3–4` when the receive buffer overflows).
    - On native `USB`, the link runs at USB speed, so zero-loss `speed` will be limited by board processing / USB CDC flow control rather than baud rate.
 4. **Straddling-frame policy:**
-   - Frames whose `[first_sample, first_sample + 480)` window crosses a `16,000`-sample clip boundary (`143` frames total in a clean continuous 144-clip stream) mix two classes and will be **dropped** so every frame in `team05_dataset.npz` has a pure single-clip label (`7,199 - 143 = 7,056` clean frames = `49` frames/clip × `144` clips = `1,176` frames/class).
+   - Frames whose `[first_sample, first_sample + 480)` window crosses a `16,000`-sample clip boundary (`143` frames total in a clean continuous 144-clip stream) mix two classes and will be **dropped** so every frame in `data/team05_dataset.npz` has a pure single-clip label (`7,199 - 143 = 7,056` clean frames = `49` frames/clip × `144` clips = `1,176` frames/class).
 
 ---
 
 ## 4. Method
 
-1. **Loss-accounting script (`m4_loss.py`):**
+1. **Loss-accounting script (`experiments/mission4/m4_loss.py`):**
    - Streams all 144 Team 5 clips using `settings.py` (`fs=16000`, `fmt="i16"`, `scale=1.0`, `antialias=True`, `win=480`, `hop=320`, `nfft=512`, `mels=40`, `mfcc=0`, `store="psram"`).
    - Logs `packets_sent`, `board["frames_ok"]`, `board["seq_gaps"]`, `board["bad_crc"]`, `board["dup"]`, `board["samples"]`, `expected_features`, `len(features)`, `lost_features`, and `bad_crc_back`.
 2. **Controlled drop test (`skip=(10, 11, 200)`):**
-   - Runs with `skip=(10, 11, 200)` before and after the sketch label-shift fix (agreed with Kanishk, who owns `doorbell_board_starter.ino`) and verifies `first_sample` alignment.
+   - Runs with `skip=(10, 11, 200)` before and after the sketch label-shift fix (agreed with Kanishk, who owns `firmware/doorbell_board_starter/doorbell_board_starter.ino`) and verifies `first_sample` alignment.
 3. **Fastest zero-loss speed sweep:**
-   - Sweeps `speed` upward on `COM` (and `USB`) until `seq_gaps > 0` or `lost_features > 0`, recording the fastest zero-loss `speed` for each port in `results/`.
+   - Sweeps `speed` upward on `COM` (and `USB`) until `seq_gaps > 0` or `lost_features > 0`, recording the fastest zero-loss `speed` for each port in `results/mission4/`.
 4. **Labelling & dataset export (`label.py`):**
-   - Maps each frame's `first_sample` to `clip_list(5)`, drops straddling frames where `first_sample // 16000 != (first_sample + win - 1) // 16000`, and saves `features`, `label`, `clip_id`, and `first_sample` to `team05_dataset.npz`.
+   - Maps each frame's `first_sample` to `clip_list(5)`, drops straddling frames where `first_sample // 16000 != (first_sample + win - 1) // 16000`, and saves `features`, `label`, `clip_id`, and `first_sample` to `data/team05_dataset.npz`.
 
 ---
 
 ## 5. Observations
 
-All runs: `fs = 16,000`, `i16`, `scale = 1.0`, `antialias = True`, `win = 480`, `hop = 320`, `nfft = 512`, `mels = 40`, `samples_per_packet = 320`, sketch with the label-shift fix (commit `d1f247a`) and Arya's fast `features.h`. Arduino Tools: ESP32S3 Dev Module, USB CDC On Boot Enabled, PSRAM OPI PSRAM, Flash Size 16MB, partition table from `doorbell_board_starter/partitions.csv` (`fs_total = 9,830,400` bytes).
+All runs: `fs = 16,000`, `i16`, `scale = 1.0`, `antialias = True`, `win = 480`, `hop = 320`, `nfft = 512`, `mels = 40`, `samples_per_packet = 320`, sketch with the label-shift fix (commit `d1f247a`) and Arya's fast `features.h`. Arduino Tools: ESP32S3 Dev Module, USB CDC On Boot Enabled, PSRAM OPI PSRAM, Flash Size 16MB, partition table from `firmware/doorbell_board_starter/partitions.csv` (`fs_total = 9,830,400` bytes).
 
 ### A. 144-Clip Baseline Run (`speed=1.0`, `USB` port, `store="psram"`)
 
@@ -95,8 +95,8 @@ All runs: `fs = 16,000`, `i16`, `scale = 1.0`, `antialias = True`, `win = 480`, 
 | `lost_features` | 3 | 5 |
 | `first_sample` shift after packet 200 | 0 | 0 (`tail_aligned = 1`) |
 
-- **Before the fix (starter receive loop):** every frame after the gap starts 960 samples (3 × 320, 60 ms) earlier than it should. Shown with `tools/sim_board.py` (`results/m4_sim_20261128_224500.csv`: `shift = 960`) and by compiling the original sketch's own code on the laptop and feeding it the exact bytes `board_link.py` sends (`shift = 960`). Not re-run on the board.
-- **After the fix, on the board:** in the full run every clean-run frame after packet 201 is also in the skip run at the same `first_sample` (`tail_aligned = 1`). A repeat with 24 clips (`results/m4_audit_board_20261128_2305.csv`) also compared the features: all 1,194 returned frames sit on the clean run's `k × 320` grid, their features are bit-identical to the clean run's frames with the same `first_sample`, and they are exactly the frames whose window avoids the missing packets.
+- **Before the fix (starter receive loop):** every frame after the gap starts 960 samples (3 × 320, 60 ms) earlier than it should. Shown with `tools/sim_board.py` (`results/mission4/m4_sim_20261128_224500.csv`: `shift = 960`) and by compiling the original sketch's own code on the laptop and feeding it the exact bytes `board_link.py` sends (`shift = 960`). Not re-run on the board.
+- **After the fix, on the board:** in the full run every clean-run frame after packet 201 is also in the skip run at the same `first_sample` (`tail_aligned = 1`). A repeat with 24 clips (`results/mission4/m4_audit_board_20261128_2305.csv`) also compared the features: all 1,194 returned frames sit on the clean run's `k × 320` grid, their features are bit-identical to the clean run's frames with the same `first_sample`, and they are exactly the frames whose window avoids the missing packets.
 
 ### C. Fastest Zero-Loss Speed (24 clips, `feat=True`, `store="none"`)
 
@@ -114,9 +114,9 @@ All runs: `fs = 16,000`, `i16`, `scale = 1.0`, `antialias = True`, `win = 480`, 
 | `COM` 921,600 | 0 (as fast as possible) | 2.82x | 0 | 0 | 0 | Yes |
 
 - **Fastest zero-loss setting:** `USB` 5x real time with features on (6x with features off, see §6); `COM` at 921,600 baud 2.82x (about 90,300 B/s of audio). COM never lost data in our sweep: above 2.82x the link itself, not the board, sets the pace.
-- `m4_loss.py`'s own sweep (`results/m4_board_20261128_221459.csv`) agrees: USB clean at 1, 2 and 4, failing at 8 (`seq_gaps = 1,016`, `bad_crc = 519`); COM clean at every setting including 0.
+- `m4_loss.py`'s own sweep (`results/mission4/m4_board_20261128_221459.csv`) agrees: USB clean at 1, 2 and 4, failing at 8 (`seq_gaps = 1,016`, `bad_crc = 519`); COM clean at every setting including 0.
 
-### D. Dataset Summary (`team05_dataset.npz`, from run A)
+### D. Dataset Summary (`data/team05_dataset.npz`, from run A)
 
 - Received frames: 7,199 (1,200 per class by the clip each frame starts in; `_silence` 1,199 because the last clip has no following clip to straddle).
 - Straddling frames dropped: 143 (exactly one per clip boundary).
@@ -135,7 +135,7 @@ All runs: `fs = 16,000`, `i16`, `scale = 1.0`, `antialias = True`, `win = 480`, 
 
 **Sequence numbers and CRC catch different failures.** A missing packet leaves a jump in `seq` (`seq_gaps`), but every packet that does arrive is intact (`bad_crc = 0`), as in the skip test. A damaged packet arrives but fails its CRC (`bad_crc`). At USB 6x and 8x we saw both together (for example `seq_gaps = 286`, `bad_crc = 143` at 6x). Our explanation, which we have not tested directly: when the board falls behind, its receive buffer fills and bytes are dropped, so some packets arrive cut short (bad CRC) and others never arrive at all (sequence gap).
 
-**USB and COM are limited by different things.** COM at 921,600 baud carries 92,160 B/s (10 bits per byte). One 320-sample packet is 653 bytes on the wire, so real time needs 32,650 B/s and the most the wire allows is 92,160 ÷ 32,650 = **2.82x**, exactly what we measured. Above that the laptop simply waits for the wire, so data is never lost; it just cannot go faster. USB has no baud limit (the "baud" is ignored), so the laptop can send faster than the board keeps up. With features on, the board starts losing data between 5x and 6x. The feature work matters: with `feat=False` the same 24 clips streamed with zero loss at 6x (twice) and lost data at 8x (twice), while with `feat=True` 6x lost data again (`results/m4_audit_board_20261128_2305.csv`). Computing and sending back features therefore lowers the USB limit from between 6x and 8x to between 5x and 6x. At 6x the average compute time also rose from 570 us to 793 us per frame.
+**USB and COM are limited by different things.** COM at 921,600 baud carries 92,160 B/s (10 bits per byte). One 320-sample packet is 653 bytes on the wire, so real time needs 32,650 B/s and the most the wire allows is 92,160 ÷ 32,650 = **2.82x**, exactly what we measured. Above that the laptop simply waits for the wire, so data is never lost; it just cannot go faster. USB has no baud limit (the "baud" is ignored), so the laptop can send faster than the board keeps up. With features on, the board starts losing data between 5x and 6x. The feature work matters: with `feat=False` the same 24 clips streamed with zero loss at 6x (twice) and lost data at 8x (twice), while with `feat=True` 6x lost data again (`results/mission4/m4_audit_board_20261128_2305.csv`). Computing and sending back features therefore lowers the USB limit from between 6x and 8x to between 5x and 6x. At 6x the average compute time also rose from 570 us to 793 us per frame.
 
 **The label-shift fix.** The starter only added received samples to `st.samples`, so after a gap every later `first_sample` was early by the missing samples (960 for our skip test), and `label.py` would label every later frame near a clip boundary with the previous clip. The fix (in `runStream()` and `pushSamples()`):
 - when `seq` jumps, adds `missing × samples-per-packet` to a gap counter that `first_sample` includes;
@@ -166,6 +166,6 @@ It also counts a lost *first* packet, which the starter missed (`st.lastSeq >= 0
 
 | Date | Prompt / Question | Summary of LLM Answer | How We Verified / Used It |
 |---|---|---|---|
-| 2026-11-28 | Why does `first_sample` shift after a lost packet, and how should the sketch handle it? | The board counts only received samples, so every later frame starts early by the missing samples. Fix: add the missing packets' samples to the count, drop the half-filled window, restart frames on the next multiple of `hop`. Predicted 5 lost frames instead of 3 in the skip test. | Board run with `skip=(10, 11, 200)`: `seq_gaps = 3`, `first_sample` shift `0`, `lost_features = 5` (`results/m4_board_20261128_221459.csv`); 24-clip repeat: every returned frame bit-identical to the clean run's frame at the same `first_sample` (`results/m4_audit_board_20261128_2305.csv`). |
-| 2026-11-28 | Why does a clean run report `frames_ok = 7,201` and `zero_loss = False`? | The sketch also counts the END frame in `frames_ok`, so a clean stream gives `packets_sent + 1`. | Confirmed in the sketch's receive loop; after correcting the check, the rerun reports `zero_loss = True` with `seq_gaps = 0`, `bad_crc = 0`, `lost_features = 0` (`results/m4_board_20261128_221459.csv`). |
-| 2026-11-28 | Why does the COM sweep show zero loss even at `speed = 0`? | At 921,600 baud the wire carries 92,160 B/s; real time needs 32,650 B/s, so the link caps COM at about 2.82x and the laptop waits for it instead of losing data. | Measured 2.82x effective on COM at requested speeds 4, 8 and 0, all zero loss; USB with features on zero loss up to 5x, loss at 6x (`results/m4_effective_speed_20261128_2220.csv`). |
+| 2026-11-28 | Why does `first_sample` shift after a lost packet, and how should the sketch handle it? | The board counts only received samples, so every later frame starts early by the missing samples. Fix: add the missing packets' samples to the count, drop the half-filled window, restart frames on the next multiple of `hop`. Predicted 5 lost frames instead of 3 in the skip test. | Board run with `skip=(10, 11, 200)`: `seq_gaps = 3`, `first_sample` shift `0`, `lost_features = 5` (`results/mission4/m4_board_20261128_221459.csv`); 24-clip repeat: every returned frame bit-identical to the clean run's frame at the same `first_sample` (`results/mission4/m4_audit_board_20261128_2305.csv`). |
+| 2026-11-28 | Why does a clean run report `frames_ok = 7,201` and `zero_loss = False`? | The sketch also counts the END frame in `frames_ok`, so a clean stream gives `packets_sent + 1`. | Confirmed in the sketch's receive loop; after correcting the check, the rerun reports `zero_loss = True` with `seq_gaps = 0`, `bad_crc = 0`, `lost_features = 0` (`results/mission4/m4_board_20261128_221459.csv`). |
+| 2026-11-28 | Why does the COM sweep show zero loss even at `speed = 0`? | At 921,600 baud the wire carries 92,160 B/s; real time needs 32,650 B/s, so the link caps COM at about 2.82x and the laptop waits for it instead of losing data. | Measured 2.82x effective on COM at requested speeds 4, 8 and 0, all zero loss; USB with features on zero loss up to 5x, loss at 6x (`results/mission4/m4_effective_speed_20261128_2220.csv`). |

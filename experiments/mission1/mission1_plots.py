@@ -1,7 +1,8 @@
 import os
 import matplotlib.pyplot as plt
 
-os.makedirs("plots", exist_ok=True)
+_PLOTS_DIR = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), "plots", "mission1")
+os.makedirs(_PLOTS_DIR, exist_ok=True)
 
 # --------------------------------------------------
 # Plot 1: Port throughput vs nominal baud
@@ -20,7 +21,7 @@ plt.title("Port Throughput vs Nominal Baud Rate")
 plt.legend()
 plt.grid(True)
 plt.tight_layout()
-plt.savefig("plots/mission1_port_throughput.png", dpi=300)
+plt.savefig(os.path.join(_PLOTS_DIR, "mission1_port_throughput.png"), dpi=300)
 plt.close()
 
 # --------------------------------------------------
@@ -36,7 +37,7 @@ plt.ylabel("Measured throughput (bytes/s)")
 plt.title("Packet Size vs Maximum Throughput")
 plt.grid(True)
 plt.tight_layout()
-plt.savefig("plots/mission1_packet_throughput.png", dpi=300)
+plt.savefig(os.path.join(_PLOTS_DIR, "mission1_packet_throughput.png"), dpi=300)
 plt.close()
 
 # --------------------------------------------------
@@ -59,10 +60,10 @@ plt.title("Audio Configuration vs Raw Data Bandwidth")
 plt.xticks(rotation=20)
 plt.grid(axis="y")
 plt.tight_layout()
-plt.savefig("plots/mission1_audio_bandwidth.png", dpi=300)
+plt.savefig(os.path.join(_PLOTS_DIR, "mission1_audio_bandwidth.png"), dpi=300)
 plt.close()
 
 print("Plots saved:")
-print("plots/mission1_port_throughput.png")
-print("plots/mission1_packet_throughput.png")
-print("plots/mission1_audio_bandwidth.png")
+print(os.path.join(_PLOTS_DIR, "mission1_port_throughput.png"))
+print(os.path.join(_PLOTS_DIR, "mission1_packet_throughput.png"))
+print(os.path.join(_PLOTS_DIR, "mission1_audio_bandwidth.png"))

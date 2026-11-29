@@ -16,7 +16,7 @@
 #ifdef USE_STARTER_FEATURES
 #include "../reference/features_starter.h"
 #else
-#include "../doorbell_board_starter/features.h"
+#include "../firmware/doorbell_board_starter/features.h"
 #endif
 
 static void usage() {

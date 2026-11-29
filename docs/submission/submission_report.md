@@ -48,7 +48,7 @@ Ideal UART payload ceilings assuming 10 bits per transmitted byte:
 
 #### B. Maximum throughput  -  /dev/ttyACM0
 
-![Maximum throughput on ACM0](plots/mission1_port_throughput.png)
+![Maximum throughput on ACM0](../../plots/mission1/mission1_port_throughput.png)
 
 | Baud | Transfer time | Throughput |
 |---|---:|---:|
@@ -74,7 +74,7 @@ All three tests reported 16,000 received samples, zero CRC errors, zero sequence
 
 #### E. Packet-size experiment
 
-![Packet-size throughput](plots/mission1_packet_throughput.png)
+![Packet-size throughput](../../plots/mission1/mission1_packet_throughput.png)
 
 The experiment used 32,000 bytes of 16 kHz Int16 audio, 2 Mbps, speed=0 and feat=False.
 
@@ -91,7 +91,7 @@ All packet-size tests successfully received 16,000 samples with no CRC errors, s
 
 #### F. Real-time feasibility matrix
 
-![Audio bandwidth comparison](plots/mission1_audio_bandwidth.png)
+![Audio bandwidth comparison](../../plots/mission1/mission1_audio_bandwidth.png)
 
 Tests used /dev/ttyACM0 at 2 Mbps, speed=1, feat=False and store=none.
 
@@ -259,7 +259,7 @@ The recording was verified using CRC checks. The ESP32-S3 was then unplugged, le
 
 ### 5.1 Aliasing and antialias filtering
 
-![Aliasing spectra](plots/m2_alias_spectra.png)
+![Aliasing spectra](../../plots/mission2/m2_alias_spectra.png)
 
 
 The offline spectral experiment produced the following dominant spectral observations:
@@ -284,11 +284,11 @@ The filtered spectrum had a dominant remaining peak at 50 Hz.
 
 These observations were obtained from the offline analysis.
 
-The spectral analysis plots are available in `plots/m2_alias_spectra.png`, showing the 48 kHz reference, the unfiltered 8 kHz result and the filtered 8 kHz result. The SQNR comparison plot is available in `plots/m2_sqnr.png`, visualising the measured quantisation noise across the tested formats and scales. These plots complement the CSV measurements in `results/m2_alias_peaks.csv` and `results/m2_sqnr.csv`.
+The spectral analysis plots are available in `plots/mission2/m2_alias_spectra.png`, showing the 48 kHz reference, the unfiltered 8 kHz result and the filtered 8 kHz result. The SQNR comparison plot is available in `plots/mission2/m2_sqnr.png`, visualising the measured quantisation noise across the tested formats and scales. These plots complement the CSV measurements in `results/mission2/m2_alias_peaks.csv` and `results/mission2/m2_sqnr.csv`.
 
 ### 5.2 SQNR measurements
 
-![SQNR measurements](plots/m2_sqnr.png)
+![SQNR measurements](../../plots/mission2/m2_sqnr.png)
 
 
 The offline quantisation study produced the following mean SQNR measurements:
@@ -464,13 +464,13 @@ The final configuration and conclusions were selected based on the experimentall
 **Team 5 (Edgy)** | AI255TBD Edge AI, Module 2 ("The Doorbell's Ears")
 **Role Rotation (Mission 3):** Builder: **Arya Habbu** | Measurer: Bhavanish | Skeptic: Kanishk | Scribe: Anushka
 
-> **Status:** All offline NumPy, C++ compilation, accuracy verification (`<= 0.05 dB` across all 144 Team 5 clips), bandwidth math, and protocol-simulation tests are **complete and verified**. Physical ESP32-S3 hardware measurements are marked `[PENDING BOARD RUN]` and will be populated directly from `python m3_compute.py board` during the Friday/Saturday board slots.
+> **Status:** All offline NumPy, C++ compilation, accuracy verification (`<= 0.05 dB` across all 144 Team 5 clips), bandwidth math, and protocol-simulation tests are **complete and verified**. Physical ESP32-S3 hardware measurements are marked `[PENDING BOARD RUN]` and will be populated directly from `python -m experiments.mission3.m3_compute board` during the Friday/Saturday board slots.
 
 ---
 
 ## 1. Aim
 
-Implement the exact handout feature pipeline in NumPy (`features_np.py`), measure whether the starter `features.h` runs fast enough on the ESP32-S3-DevKitC-1 N16R8 within the real-time frame budget (`20 ms` at `16 kHz` / `320`-sample hop), optimize `doorbell_board_starter/features.h` so every output stays within `0.05 dB` of NumPy on the same quantised samples, identify the bottleneck (`pipe` vs `compute`), and quantify the speed/bandwidth trade-offs of `25 ms / 10 ms` framing and `13 MFCCs`.
+Implement the exact handout feature pipeline in NumPy (`features_np.py`), measure whether the starter `features.h` runs fast enough on the ESP32-S3-DevKitC-1 N16R8 within the real-time frame budget (`20 ms` at `16 kHz` / `320`-sample hop), optimize `firmware/doorbell_board_starter/features.h` so every output stays within `0.05 dB` of NumPy on the same quantised samples, identify the bottleneck (`pipe` vs `compute`), and quantify the speed/bandwidth trade-offs of `25 ms / 10 ms` framing and `13 MFCCs`.
 
 ## 2. Background
 
@@ -493,19 +493,19 @@ Written from code inspection and arithmetic before measuring:
 ## 4. Method
 
 1. Implemented `features_np.py` matching the 6-step recipe and plotted one 1-second clip per class (`on`, `off`, `stop`, `go`, `_unknown`, `_silence`) for Team 5.
-2. Rewrote `doorbell_board_starter/features.h` while preserving `FeatCfg` and `FeaturePipeline` signatures:
+2. Rewrote `firmware/doorbell_board_starter/features.h` while preserving `FeatCfg` and `FeaturePipeline` signatures:
    - Precomputed symmetric Hann `window[win]` in `double`
    - Precomputed `bitrev[nfft]` and twiddle tables `tw_re[nfft/2]`, `tw_im[nfft/2]` in `double`
    - In-place radix-2 Cooley-Tukey DIT `fft()` (`2,304` butterflies for `nfft=512`, `0` trig calls in `compute()`)
    - Sparse mel filterbank (`mel_start[m]`, `mel_len[m]`, `mel_off[m]`, `mel_w[]`) skipping all zero weights
-3. Built `tools/bench_features.cpp` (`g++ -O2 -static -std=c++17`) and `m3_compute.py` to:
+3. Built `tools/bench_features.cpp` (`g++ -O2 -static -std=c++17`) and `experiments/mission3/m3_compute.py` to:
    - Verify every output across all 144 Team 5 clips (`7,056` frames at 20 ms hop; `14,112` frames at 10 ms hop) against `features_np.py` on identical quantised samples (`i16`, `i8`, `f32`).
    - Benchmark starter vs fast C++ latency on laptop and simulate the serial protocol (`tools/sim_board.py`).
-   - Run the live hardware suite via `python m3_compute.py board --port <USB_PORT> --com-port <COM_PORT>`.
+   - Run the live hardware suite via `python -m experiments.mission3.m3_compute board --port <USB_PORT> --com-port <COM_PORT>`.
 
 ## 5. Observations
 
-### A. Verified Offline & Laptop C++ Measurements (`m3_compute.py verify`)
+### A. Verified Offline & Laptop C++ Measurements (`python -m experiments.mission3.m3_compute verify`)
 
 | Config | Format / Scale | Clips / Frames | Starter max \|diff\| (dB) | Fast max \|diff\| (dB) | Fast mean \|diff\| (dB) | Pass (`<= 0.05 dB`) |
 |---|---|---:|---:|---:|---:|---|
@@ -527,20 +527,20 @@ Laptop C++ (`g++ -O2`) `compute()` latency and return wire rate:
 | `fs8k_mel40` | 20,000.0 | 1,268.71 | 5.97 | 212.5x | 181 | 9,050.0 |
 
 Generated evidence plots:
-- `plots/mission3_numpy_logmel_classes.png`
-- `plots/mission3_cpp_vs_numpy_diff.png`
-- `plots/mission3_speedup_and_bandwidth.png`
+- `plots/mission3/mission3_numpy_logmel_classes.png`
+- `plots/mission3/mission3_cpp_vs_numpy_diff.png`
+- `plots/mission3/mission3_speedup_and_bandwidth.png`
 
 ### B. ESP32-S3 Board Measurements (Friday & Saturday Board Slots)
 
-![C++ versus NumPy feature differences](plots/mission3_cpp_vs_numpy_diff.png)
+![C++ versus NumPy feature differences](../../plots/mission3/mission3_cpp_vs_numpy_diff.png)
 
-![Log-mel feature classes](plots/mission3_numpy_logmel_classes.png)
+![Log-mel feature classes](../../plots/mission3/mission3_numpy_logmel_classes.png)
 
-![Feature extraction speedup and bandwidth](plots/mission3_speedup_and_bandwidth.png)
+![Feature extraction speedup and bandwidth](../../plots/mission3/mission3_speedup_and_bandwidth.png)
 
 
-> `[PENDING BOARD RUN]`  -  Run `python m3_compute.py board --port <USB_PORT> --com-port <COM_PORT> --phase starter` (Friday) and `--phase fast` (Saturday) and paste the generated table from `results/m3_board_*.csv`:
+> `[PENDING BOARD RUN]`  -  Run `python -m experiments.mission3.m3_compute board --port <USB_PORT> --com-port <COM_PORT> --phase starter` (Friday) and `--phase fast` (Saturday) and paste the generated table from `results/mission3/m3_board_*.csv`:
 
 | Run | Port | Config | `feat` | `speed` | `avg_us` | `max_us` | `lag_s` (end) | `lost_features` | Max \|board - NumPy\| (dB) |
 |---|---|---|---:|---:|---:|---:|---:|---:|---:|
@@ -573,19 +573,19 @@ Generated evidence plots:
 
 ## 8. LLM Log
 
-See [llm_log_mission3.md](llm_log_mission3.md) for the pre-Mission 3 ESP32-S3 512-point FFT timing estimate and optimization discussion log.
+See [docs/methodology/llm_log_mission3.md](../methodology/llm_log_mission3.md) for the pre-Mission 3 ESP32-S3 512-point FFT timing estimate and optimization discussion log.
 # Mission 4 Record: Nothing Lost
 
 **Team 5 (Edgy)** | AI255TBD Edge AI, Module 2 ("The Doorbell's Ears")  
 **Role Rotation (Mission 4):** Builder: **Anushka Phookan** | Measurer: Arya | Skeptic: Bhavanish | Scribe: Kanishk
 
-> **Status:** Board runs done on 28 Nov 2026 (ESP32-S3 on the native USB port `/dev/cu.usbmodem101` and the COM port `/dev/cu.usbmodem5CE52175601`, macOS). Raw numbers: `results/m4_board_20261128_221459.csv`, `results/m4_effective_speed_20261128_2220.csv`, `results/m4_audit_board_20261128_2305.csv`.
+> **Status:** Board runs done on 28 Nov 2026 (ESP32-S3 on the native USB port `/dev/cu.usbmodem101` and the COM port `/dev/cu.usbmodem5CE52175601`, macOS). Raw numbers: `results/mission4/m4_board_20261128_221459.csv`, `results/mission4/m4_effective_speed_20261128_2220.csv`, `results/mission4/m4_audit_board_20261128_2305.csv`.
 
 ---
 
 ## 1. Aim
 
-Prove that all **144 Team 5 audio clips** stream cleanly from laptop to ESP32-S3 at real time (`speed=1`) with **zero lost or corrupted packets**, verify that our loss-accounting checks catch intentional packet drops (`skip=(10, 11, 200)`), fix the board's sample-counter shift so a lost packet cannot mislabel all subsequent frames, find the fastest zero-loss `speed` on both `USB` and `COM`, build the labelled dataset (`team05_dataset.npz`), and document it in a half-page data card (`data_card.md`).
+Prove that all **144 Team 5 audio clips** stream cleanly from laptop to ESP32-S3 at real time (`speed=1`) with **zero lost or corrupted packets**, verify that our loss-accounting checks catch intentional packet drops (`skip=(10, 11, 200)`), fix the board's sample-counter shift so a lost packet cannot mislabel all subsequent frames, find the fastest zero-loss `speed` on both `USB` and `COM`, build the labelled dataset (`data/team05_dataset.npz`), and document it in a half-page data card (`data_card.md`).
 
 ---
 
@@ -600,7 +600,7 @@ Prove that all **144 Team 5 audio clips** stream cleanly from laptop to ESP32-S3
   - **Sequence number (`seq` u32):** detects *missing* or *duplicated* packets (`seq_gaps`, `dup` in the receive loop of `runStream()` in `doorbell_board_starter.ino`).
   - **CRC32 (`zlib.crc32`):** detects *corrupted* packets (`bad_crc` on the board, `bad_crc_back` on the laptop).
 - **Why `first_sample` shifts in the starter sketch:**
-  - In `doorbell_board_starter/doorbell_board_starter.ino`, `st.samples` is incremented only by the samples in packets that *arrive*. When a packet is dropped, `st.seqGaps` increments (`seq - st.lastSeq - 1`), but `st.samples` does not advance by the missing packet's samples. Every later feature frame's `first_sample` is therefore shifted backward, misaligning `first_sample` against `clip_list()`.
+  - In `firmware/doorbell_board_starter/doorbell_board_starter.ino`, `st.samples` is incremented only by the samples in packets that *arrive*. When a packet is dropped, `st.seqGaps` increments (`seq - st.lastSeq - 1`), but `st.samples` does not advance by the missing packet's samples. Every later feature frame's `first_sample` is therefore shifted backward, misaligning `first_sample` against `clip_list()`.
 
 ---
 
@@ -621,27 +621,27 @@ Written from `settings.py` and the README's formulas before measuring on the boa
    - On `COM` (`921,600` baud = `92,160 B/s` max), `16 kHz i16` requires `32,650 B/s` (`~2.82x` max theoretical link speed, so `seq_gaps > 0` should appear around `speed = 3–4` when the receive buffer overflows).
    - On native `USB`, the link runs at USB speed, so zero-loss `speed` will be limited by board processing / USB CDC flow control rather than baud rate.
 4. **Straddling-frame policy:**
-   - Frames whose `[first_sample, first_sample + 480)` window crosses a `16,000`-sample clip boundary (`143` frames total in a clean continuous 144-clip stream) mix two classes and will be **dropped** so every frame in `team05_dataset.npz` has a pure single-clip label (`7,199 - 143 = 7,056` clean frames = `49` frames/clip × `144` clips = `1,176` frames/class).
+   - Frames whose `[first_sample, first_sample + 480)` window crosses a `16,000`-sample clip boundary (`143` frames total in a clean continuous 144-clip stream) mix two classes and will be **dropped** so every frame in `data/team05_dataset.npz` has a pure single-clip label (`7,199 - 143 = 7,056` clean frames = `49` frames/clip × `144` clips = `1,176` frames/class).
 
 ---
 
 ## 4. Method
 
-1. **Loss-accounting script (`m4_loss.py`):**
+1. **Loss-accounting script (`experiments/mission4/m4_loss.py`):**
    - Streams all 144 Team 5 clips using `settings.py` (`fs=16000`, `fmt="i16"`, `scale=1.0`, `antialias=True`, `win=480`, `hop=320`, `nfft=512`, `mels=40`, `mfcc=0`, `store="psram"`).
    - Logs `packets_sent`, `board["frames_ok"]`, `board["seq_gaps"]`, `board["bad_crc"]`, `board["dup"]`, `board["samples"]`, `expected_features`, `len(features)`, `lost_features`, and `bad_crc_back`.
 2. **Controlled drop test (`skip=(10, 11, 200)`):**
-   - Runs with `skip=(10, 11, 200)` before and after the sketch label-shift fix (agreed with Kanishk, who owns `doorbell_board_starter.ino`) and verifies `first_sample` alignment.
+   - Runs with `skip=(10, 11, 200)` before and after the sketch label-shift fix (agreed with Kanishk, who owns `firmware/doorbell_board_starter/doorbell_board_starter.ino`) and verifies `first_sample` alignment.
 3. **Fastest zero-loss speed sweep:**
-   - Sweeps `speed` upward on `COM` (and `USB`) until `seq_gaps > 0` or `lost_features > 0`, recording the fastest zero-loss `speed` for each port in `results/`.
+   - Sweeps `speed` upward on `COM` (and `USB`) until `seq_gaps > 0` or `lost_features > 0`, recording the fastest zero-loss `speed` for each port in `results/mission4/`.
 4. **Labelling & dataset export (`label.py`):**
-   - Maps each frame's `first_sample` to `clip_list(5)`, drops straddling frames where `first_sample // 16000 != (first_sample + win - 1) // 16000`, and saves `features`, `label`, `clip_id`, and `first_sample` to `team05_dataset.npz`.
+   - Maps each frame's `first_sample` to `clip_list(5)`, drops straddling frames where `first_sample // 16000 != (first_sample + win - 1) // 16000`, and saves `features`, `label`, `clip_id`, and `first_sample` to `data/team05_dataset.npz`.
 
 ---
 
 ## 5. Observations
 
-All runs: `fs = 16,000`, `i16`, `scale = 1.0`, `antialias = True`, `win = 480`, `hop = 320`, `nfft = 512`, `mels = 40`, `samples_per_packet = 320`, sketch with the label-shift fix (commit `d1f247a`) and Arya's fast `features.h`. Arduino Tools: ESP32S3 Dev Module, USB CDC On Boot Enabled, PSRAM OPI PSRAM, Flash Size 16MB, partition table from `doorbell_board_starter/partitions.csv` (`fs_total = 9,830,400` bytes).
+All runs: `fs = 16,000`, `i16`, `scale = 1.0`, `antialias = True`, `win = 480`, `hop = 320`, `nfft = 512`, `mels = 40`, `samples_per_packet = 320`, sketch with the label-shift fix (commit `d1f247a`) and Arya's fast `features.h`. Arduino Tools: ESP32S3 Dev Module, USB CDC On Boot Enabled, PSRAM OPI PSRAM, Flash Size 16MB, partition table from `firmware/doorbell_board_starter/partitions.csv` (`fs_total = 9,830,400` bytes).
 
 ### A. 144-Clip Baseline Run (`speed=1.0`, `USB` port, `store="psram"`)
 
@@ -671,8 +671,8 @@ All runs: `fs = 16,000`, `i16`, `scale = 1.0`, `antialias = True`, `win = 480`, 
 | `lost_features` | 3 | 5 |
 | `first_sample` shift after packet 200 | 0 | 0 (`tail_aligned = 1`) |
 
-- **Before the fix (starter receive loop):** every frame after the gap starts 960 samples (3 × 320, 60 ms) earlier than it should. Shown with `tools/sim_board.py` (`results/m4_sim_20261128_224500.csv`: `shift = 960`) and by compiling the original sketch's own code on the laptop and feeding it the exact bytes `board_link.py` sends (`shift = 960`). Not re-run on the board.
-- **After the fix, on the board:** in the full run every clean-run frame after packet 201 is also in the skip run at the same `first_sample` (`tail_aligned = 1`). A repeat with 24 clips (`results/m4_audit_board_20261128_2305.csv`) also compared the features: all 1,194 returned frames sit on the clean run's `k × 320` grid, their features are bit-identical to the clean run's frames with the same `first_sample`, and they are exactly the frames whose window avoids the missing packets.
+- **Before the fix (starter receive loop):** every frame after the gap starts 960 samples (3 × 320, 60 ms) earlier than it should. Shown with `tools/sim_board.py` (`results/mission4/m4_sim_20261128_224500.csv`: `shift = 960`) and by compiling the original sketch's own code on the laptop and feeding it the exact bytes `board_link.py` sends (`shift = 960`). Not re-run on the board.
+- **After the fix, on the board:** in the full run every clean-run frame after packet 201 is also in the skip run at the same `first_sample` (`tail_aligned = 1`). A repeat with 24 clips (`results/mission4/m4_audit_board_20261128_2305.csv`) also compared the features: all 1,194 returned frames sit on the clean run's `k × 320` grid, their features are bit-identical to the clean run's frames with the same `first_sample`, and they are exactly the frames whose window avoids the missing packets.
 
 ### C. Fastest Zero-Loss Speed (24 clips, `feat=True`, `store="none"`)
 
@@ -690,9 +690,9 @@ All runs: `fs = 16,000`, `i16`, `scale = 1.0`, `antialias = True`, `win = 480`, 
 | `COM` 921,600 | 0 (as fast as possible) | 2.82x | 0 | 0 | 0 | Yes |
 
 - **Fastest zero-loss setting:** `USB` 5x real time with features on (6x with features off, see §6); `COM` at 921,600 baud 2.82x (about 90,300 B/s of audio). COM never lost data in our sweep: above 2.82x the link itself, not the board, sets the pace.
-- `m4_loss.py`'s own sweep (`results/m4_board_20261128_221459.csv`) agrees: USB clean at 1, 2 and 4, failing at 8 (`seq_gaps = 1,016`, `bad_crc = 519`); COM clean at every setting including 0.
+- `m4_loss.py`'s own sweep (`results/mission4/m4_board_20261128_221459.csv`) agrees: USB clean at 1, 2 and 4, failing at 8 (`seq_gaps = 1,016`, `bad_crc = 519`); COM clean at every setting including 0.
 
-### D. Dataset Summary (`team05_dataset.npz`, from run A)
+### D. Dataset Summary (`data/team05_dataset.npz`, from run A)
 
 - Received frames: 7,199 (1,200 per class by the clip each frame starts in; `_silence` 1,199 because the last clip has no following clip to straddle).
 - Straddling frames dropped: 143 (exactly one per clip boundary).
@@ -711,7 +711,7 @@ All runs: `fs = 16,000`, `i16`, `scale = 1.0`, `antialias = True`, `win = 480`, 
 
 **Sequence numbers and CRC catch different failures.** A missing packet leaves a jump in `seq` (`seq_gaps`), but every packet that does arrive is intact (`bad_crc = 0`), as in the skip test. A damaged packet arrives but fails its CRC (`bad_crc`). At USB 6x and 8x we saw both together (for example `seq_gaps = 286`, `bad_crc = 143` at 6x). Our explanation, which we have not tested directly: when the board falls behind, its receive buffer fills and bytes are dropped, so some packets arrive cut short (bad CRC) and others never arrive at all (sequence gap).
 
-**USB and COM are limited by different things.** COM at 921,600 baud carries 92,160 B/s (10 bits per byte). One 320-sample packet is 653 bytes on the wire, so real time needs 32,650 B/s and the most the wire allows is 92,160 ÷ 32,650 = **2.82x**, exactly what we measured. Above that the laptop simply waits for the wire, so data is never lost; it just cannot go faster. USB has no baud limit (the "baud" is ignored), so the laptop can send faster than the board keeps up. With features on, the board starts losing data between 5x and 6x. The feature work matters: with `feat=False` the same 24 clips streamed with zero loss at 6x (twice) and lost data at 8x (twice), while with `feat=True` 6x lost data again (`results/m4_audit_board_20261128_2305.csv`). Computing and sending back features therefore lowers the USB limit from between 6x and 8x to between 5x and 6x. At 6x the average compute time also rose from 570 us to 793 us per frame.
+**USB and COM are limited by different things.** COM at 921,600 baud carries 92,160 B/s (10 bits per byte). One 320-sample packet is 653 bytes on the wire, so real time needs 32,650 B/s and the most the wire allows is 92,160 ÷ 32,650 = **2.82x**, exactly what we measured. Above that the laptop simply waits for the wire, so data is never lost; it just cannot go faster. USB has no baud limit (the "baud" is ignored), so the laptop can send faster than the board keeps up. With features on, the board starts losing data between 5x and 6x. The feature work matters: with `feat=False` the same 24 clips streamed with zero loss at 6x (twice) and lost data at 8x (twice), while with `feat=True` 6x lost data again (`results/mission4/m4_audit_board_20261128_2305.csv`). Computing and sending back features therefore lowers the USB limit from between 6x and 8x to between 5x and 6x. At 6x the average compute time also rose from 570 us to 793 us per frame.
 
 **The label-shift fix.** The starter only added received samples to `st.samples`, so after a gap every later `first_sample` was early by the missing samples (960 for our skip test), and `label.py` would label every later frame near a clip boundary with the previous clip. The fix (in `runStream()` and `pushSamples()`):
 - when `seq` jumps, adds `missing × samples-per-packet` to a gap counter that `first_sample` includes;
@@ -742,15 +742,15 @@ It also counts a lost *first* packet, which the starter missed (`st.lastSeq >= 0
 
 | Date | Prompt / Question | Summary of LLM Answer | How We Verified / Used It |
 |---|---|---|---|
-| 2026-11-28 | Why does `first_sample` shift after a lost packet, and how should the sketch handle it? | The board counts only received samples, so every later frame starts early by the missing samples. Fix: add the missing packets' samples to the count, drop the half-filled window, restart frames on the next multiple of `hop`. Predicted 5 lost frames instead of 3 in the skip test. | Board run with `skip=(10, 11, 200)`: `seq_gaps = 3`, `first_sample` shift `0`, `lost_features = 5` (`results/m4_board_20261128_221459.csv`); 24-clip repeat: every returned frame bit-identical to the clean run's frame at the same `first_sample` (`results/m4_audit_board_20261128_2305.csv`). |
-| 2026-11-28 | Why does a clean run report `frames_ok = 7,201` and `zero_loss = False`? | The sketch also counts the END frame in `frames_ok`, so a clean stream gives `packets_sent + 1`. | Confirmed in the sketch's receive loop; after correcting the check, the rerun reports `zero_loss = True` with `seq_gaps = 0`, `bad_crc = 0`, `lost_features = 0` (`results/m4_board_20261128_221459.csv`). |
-| 2026-11-28 | Why does the COM sweep show zero loss even at `speed = 0`? | At 921,600 baud the wire carries 92,160 B/s; real time needs 32,650 B/s, so the link caps COM at about 2.82x and the laptop waits for it instead of losing data. | Measured 2.82x effective on COM at requested speeds 4, 8 and 0, all zero loss; USB with features on zero loss up to 5x, loss at 6x (`results/m4_effective_speed_20261128_2220.csv`). |
+| 2026-11-28 | Why does `first_sample` shift after a lost packet, and how should the sketch handle it? | The board counts only received samples, so every later frame starts early by the missing samples. Fix: add the missing packets' samples to the count, drop the half-filled window, restart frames on the next multiple of `hop`. Predicted 5 lost frames instead of 3 in the skip test. | Board run with `skip=(10, 11, 200)`: `seq_gaps = 3`, `first_sample` shift `0`, `lost_features = 5` (`results/mission4/m4_board_20261128_221459.csv`); 24-clip repeat: every returned frame bit-identical to the clean run's frame at the same `first_sample` (`results/mission4/m4_audit_board_20261128_2305.csv`). |
+| 2026-11-28 | Why does a clean run report `frames_ok = 7,201` and `zero_loss = False`? | The sketch also counts the END frame in `frames_ok`, so a clean stream gives `packets_sent + 1`. | Confirmed in the sketch's receive loop; after correcting the check, the rerun reports `zero_loss = True` with `seq_gaps = 0`, `bad_crc = 0`, `lost_features = 0` (`results/mission4/m4_board_20261128_221459.csv`). |
+| 2026-11-28 | Why does the COM sweep show zero loss even at `speed = 0`? | At 921,600 baud the wire carries 92,160 B/s; real time needs 32,650 B/s, so the link caps COM at about 2.82x and the laptop waits for it instead of losing data. | Measured 2.82x effective on COM at requested speeds 4, 8 and 0, all zero loss; USB with features on zero loss up to 5x, loss at 6x (`results/mission4/m4_effective_speed_20261128_2220.csv`). |
 # Mission 5 Record: Laptop vs Board (Domain Shift)
 
 **Team 5 (Edgy)** | AI255TBD Edge AI, Module 2 ("The Doorbell's Ears")
 **Role Rotation (Mission 5):** Builder: **Anushka Phookan** | Measurer: Arya | Skeptic (cross-check): Bhavanish | Scribe: Kanishk  
 **Board runs and analysis:** 28 Nov 2026, ESP32-S3 on the native USB port, sketch commit `d1f247a` with the fast `features.h`.
-**Raw data:** `results/m5_board_<setting>.npz` (board frames), `results/m5_summary.csv`, `results/m5_per_band.csv`, `results/m5_per_class.csv`, `results/m5_classifier.csv`, `results/m5_classifier_50splits.csv`, `plots/m5_diff_heatmaps.png`. Code: `m5_shift.py`, `classifier.py`, `tests/test_mission5.py`.
+**Raw data:** `results/mission5/m5_board_<setting>.npz` (board frames), `results/mission5/m5_summary.csv`, `results/mission5/m5_per_band.csv`, `results/mission5/m5_per_class.csv`, `results/mission5/m5_classifier.csv`, `results/mission5/m5_classifier_50splits.csv`, `plots/mission5/m5_diff_heatmaps.png`. Code: `experiments/mission5/m5_shift.py`, `classifier.py`, `tests/test_mission5.py`.
 
 ---
 
@@ -779,14 +779,14 @@ From the README clues, Mission 2's results, and a rehearsal in which we ran ever
 1. **int16, S = 1:** almost no difference. Quantisation noise at 16 bits is far below the speech (Mission 2: SQNR 77.6 dB on words), and the board matched NumPy within 0.000061 dB in Mission 4.
 2. **int8, S = 1:** quantisation noise is about 256 times larger (48 dB higher). It sets a floor under the quietest bands, so board values there will be **higher** than the laptop's, and `_silence` (the quietest class) will differ most.
 3. **int8, smaller S:** a smaller S lowers the noise floor, but samples louder than S clip. The loudest Team 5 clip peaks at 0.701, so S = 0.75 should not clip and S = 0.5 should clip loud words.
-4. **8 kHz without the filter:** Mission 2 (`docs/mission2_record.md` §5.1) found a 7,200 Hz component that folds to 8,000 − 7,200 = **800 Hz** at 8 kHz. The board's 8 kHz features should show a large difference in the mel bands around 800 Hz.
+4. **8 kHz without the filter:** Mission 2 (`docs/missions/mission2_record.md` §5.1) found a 7,200 Hz component that folds to 8,000 − 7,200 = **800 Hz** at 8 kHz. The board's 8 kHz features should show a large difference in the mel bands around 800 Hz.
 5. **Arithmetic part:** below 0.001 dB everywhere (the rehearsal gave at most 0.00012 dB).
 
 ---
 
 ## 4. Method
 
-1. `python m5_shift.py board --port /dev/cu.usbmodem101`: streams all 144 clips once per setting at `speed = 1`, features on, `store = "none"`, 320 samples per packet, and saves every returned frame.
+1. `python -m experiments.mission5.m5_shift board --port /dev/cu.usbmodem101`: streams all 144 clips once per setting at `speed = 1`, features on, `store = "none"`, 320 samples per packet, and saves every returned frame.
 
    | Setting | fs | Filter on board audio | Format | S | win / hop / nfft | Audio bytes/s |
    |---|---:|---|---|---:|---|---:|
@@ -796,8 +796,8 @@ From the README clues, Mission 2's results, and a rehearsal in which we ran ever
    | `i8_S0.5` | 16,000 | on | int8 | 0.5 | 480 / 320 / 512 | 16,000 |
    | `8k_nofilter_i16` | 8,000 | **off** | int16 | 1.0 | 240 / 160 / 256 | 16,000 |
 
-   All settings use 30 ms windows, 20 ms hops and 40 mel bands (the 8 kHz framing is the `fs8k_mel40` entry in `settings.py`). S = 0.75 is the best fixed int8 scale for words in Mission 2 (`docs/mission2_record.md` §5.2).
-2. `python m5_shift.py analyse`: keeps the 49 frames that lie wholly inside each clip (7,056 frames per setting), computes laptop, NumPy-on-quantised and board features for the same frames, and reports mean and worst |difference| overall, per band and per class, a class × band heat map, and the classifier.
+   All settings use 30 ms windows, 20 ms hops and 40 mel bands (the 8 kHz framing is the `fs8k_mel40` entry in `settings.py`). S = 0.75 is the best fixed int8 scale for words in Mission 2 (`docs/missions/mission2_record.md` §5.2).
+2. `python -m experiments.mission5.m5_shift analyse`: keeps the 49 frames that lie wholly inside each clip (7,056 frames per setting), computes laptop, NumPy-on-quantised and board features for the same frames, and reports mean and worst |difference| overall, per band and per class, a class × band heat map, and the classifier.
 
 ---
 
@@ -815,7 +815,7 @@ From the README clues, Mission 2's results, and a rehearsal in which we ran ever
 
 (`frames_ok` includes the END frame, see Mission 4.)
 
-### B. Board against laptop, 7,056 frames per setting (`results/m5_summary.csv`)
+### B. Board against laptop, 7,056 frames per setting (`results/mission5/m5_summary.csv`)
 
 | Setting | Mean \|board − laptop\| | Worst | Signed mean (board − laptop) | Input part: mean / worst | Arithmetic part: worst |
 |---|---:|---:|---:|---:|---:|
@@ -825,7 +825,7 @@ From the README clues, Mission 2's results, and a rehearsal in which we ran ever
 | `i8_S0.5` | 0.81 dB | 26.4 dB | +0.42 dB | 0.81 / 26.4 dB | 0.000053 dB |
 | `8k_nofilter_i16` | 8.37 dB | 55.4 dB | +8.22 dB | 8.37 / 55.4 dB | 0.000328 dB |
 
-### C. Per class: mean \|board − laptop\| in dB (`results/m5_per_class.csv`)
+### C. Per class: mean \|board − laptop\| in dB (`results/mission5/m5_per_class.csv`)
 
 | Setting | on | off | stop | go | _unknown | _silence |
 |---|---:|---:|---:|---:|---:|---:|
@@ -845,12 +845,12 @@ Worst \|board − laptop\| per class, in dB:
 | `i8_S0.5` | 26.4 | 23.9 | 22.8 | 22.9 | 18.0 | 11.1 |
 | `8k_nofilter_i16` | 54.6 | 53.3 | 53.8 | 55.4 | 54.6 | 55.0 |
 
-### D. Per band (`results/m5_per_band.csv`, `plots/m5_diff_heatmaps.png`)
+### D. Per band (`results/mission5/m5_per_band.csv`, `plots/mission5/m5_diff_heatmaps.png`)
 
-![Per-band laptop versus board difference heatmaps](plots/m5_diff_heatmaps.png)
+![Per-band laptop versus board difference heatmaps](../../plots/mission5/m5_diff_heatmaps.png)
 
 
-The mean and worst difference for each of the 40 bands in every setting are in `results/m5_per_band.csv`; the class × band means are drawn in `plots/m5_diff_heatmaps.png`.
+The mean and worst difference for each of the 40 bands in every setting are in `results/mission5/m5_per_band.csv`; the class × band means are drawn in `plots/mission5/m5_diff_heatmaps.png`.
 
 
 - **int8:** the largest mean differences are in the low mel bands 2–6 (about 110–470 Hz; e.g. `i8_S1` band 3: 2.12 dB) and in `_silence` (heat maps). For `i8_S0.5`, bands 20–22 (about 1.7–2.4 kHz) join the top six. The worst single values are in band 2 (`i8_S1`, 17.0 dB), band 10 (`i8_S0.75`, 14.2 dB) and band 21 (`i8_S0.5`, 26.4 dB).
@@ -866,7 +866,7 @@ The mean and worst difference for each of the 40 bands in every setting are in `
 
 For `i8_S0.5`, 314 of the 7,056 compared frames contain a clipped sample. In those frames the mean \|board − laptop\| in bands 19–22 (about 1.6–2.4 kHz) is 5.00 dB, against 0.86 dB in frames without clipping (all bands: 1.78 vs 0.77 dB). The single worst difference (26.4 dB, clip 2, frame 15, band 21) is in a clipped frame.
 
-### F. Classifier trained on laptop features (`results/m5_classifier.csv`, `results/m5_classifier_50splits.csv`)
+### F. Classifier trained on laptop features (`results/mission5/m5_classifier.csv`, `results/mission5/m5_classifier_50splits.csv`)
 
 | Setting | Test accuracy, laptop features (seed 5) | Test accuracy, board features (seed 5) | 50 splits: laptop | 50 splits: board | 50 splits: board − laptop (min, max) |
 |---|---:|---:|---:|---:|---:|
@@ -912,8 +912,8 @@ Chance is 16.7% (6 classes).
 
 | Date | Prompt / Question | Summary of LLM Answer | How We Verified / Used It |
 |---|---|---|---|
-| 2026-11-28 | How should the laptop-against-board difference be split into causes, and how should the README's nearest-centroid classifier be built? | Compare board with NumPy on the same quantised samples (arithmetic) and NumPy-on-quantised with laptop (input); classifier on per-clip mean and standard deviation per band, standardised with training statistics. | Arithmetic part ≤ 0.00033 dB on the board (`results/m5_summary.csv`); classifier tested in `tests/test_mission5.py`; board int16 accuracy identical to laptop on all 50 splits (`results/m5_classifier_50splits.csv`). |
-| 2026-11-28 | Why does the 8 kHz unfiltered setting differ most around band 15? | The 7,200 Hz component folds to 8,000 − 7,200 = 800 Hz without the filter. | Band 15 is centred on 797 Hz and has the largest mean difference, 35.6 dB (`results/m5_per_band.csv`). |
+| 2026-11-28 | How should the laptop-against-board difference be split into causes, and how should the README's nearest-centroid classifier be built? | Compare board with NumPy on the same quantised samples (arithmetic) and NumPy-on-quantised with laptop (input); classifier on per-clip mean and standard deviation per band, standardised with training statistics. | Arithmetic part ≤ 0.00033 dB on the board (`results/mission5/m5_summary.csv`); classifier tested in `tests/test_mission5.py`; board int16 accuracy identical to laptop on all 50 splits (`results/mission5/m5_classifier_50splits.csv`). |
+| 2026-11-28 | Why does the 8 kHz unfiltered setting differ most around band 15? | The 7,200 Hz component folds to 8,000 − 7,200 = 800 Hz without the filter. | Band 15 is centred on 797 Hz and has the largest mean difference, 35.6 dB (`results/mission5/m5_per_band.csv`). |
 # Team 5 ("Edgy")  -  LLM Log & Team Reflection
 
 ## 1. Role Rotation Matrix (Missions 1–5)
@@ -952,15 +952,15 @@ verbatim transcripts of every interaction.
 
 ### Mission 3  -  Embedded Feature Computation
 
-See [docs/llm_log_mission3.md](llm_log_mission3.md) for the detailed log, including the FFT performance question, optimization approach and verification against the NumPy reference.
+See [docs/methodology/llm_log_mission3.md](../methodology/llm_log_mission3.md) for the detailed log, including the FFT performance question, optimization approach and verification against the NumPy reference.
 
 ### Mission 4  -  Data Loss and Label Alignment
 
-See [docs/mission4_report.md §8](mission4_report.md#8-llm-log) for the documented LLM assistance and verification of packet-loss accounting, label alignment and processing performance.
+See [docs/missions/mission4_report.md §8](../missions/mission4_report.md#8-llm-log) for the documented LLM assistance and verification of packet-loss accounting, label alignment and processing performance.
 
 ### Mission 5  -  Dataset Shift and Classification
 
-See [docs/mission5_record.md §8](mission5_record.md#8-llm-log) for the documented LLM assistance and verification of board-versus-laptop feature comparison, classification, quantisation and aliasing analysis.
+See [docs/missions/mission5_record.md §8](../missions/mission5_record.md#8-llm-log) for the documented LLM assistance and verification of board-versus-laptop feature comparison, classification, quantisation and aliasing analysis.
 
 ---
 

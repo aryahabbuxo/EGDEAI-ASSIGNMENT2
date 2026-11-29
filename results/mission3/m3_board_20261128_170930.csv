@@ -1,0 +1,2 @@
+mode,phase,port,config,feat,speed,avg_us,max_us,lag_end_s,frames_got,lost_features,seq_gaps,bad_crc,uart_errors,max_diff_db,within_0_05_db,note
+board,starter_10s,COM3,baseline_mel40,True,1.0,1863402,1911557,29.5611,16,483,,,,n/a,n/a,no summary: the board fell behind

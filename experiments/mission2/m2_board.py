@@ -1,13 +1,13 @@
 """
 m2_board.py -- Mission 2 board steps. Run by whoever has the board plugged in.
 
-    python m2_board.py --port COM12 info          # 1. memory numbers (fs_total, psram)
-    python m2_board.py --port COM12 capacity      # 2. longest recording in SRAM, then PSRAM
-    python m2_board.py --port COM12 full          # 3. stream all 144 clips (team settings), SAVE
-    python m2_board.py --port COM12 verify        # 4. AFTER unplug+replug: dump flash, check CRC
+    python -m experiments.mission2.m2_board --port COM12 info          # 1. memory numbers (fs_total, psram)
+    python -m experiments.mission2.m2_board --port COM12 capacity      # 2. longest recording in SRAM, then PSRAM
+    python -m experiments.mission2.m2_board --port COM12 full          # 3. stream all 144 clips (team settings), SAVE
+    python -m experiments.mission2.m2_board --port COM12 verify        # 4. AFTER unplug+replug: dump flash, check CRC
 
 Settings come from settings.py. Needs the sketch's cmdSave() finished for `full` / `verify`.
-Results are appended to results/m2_board.csv.
+Results are appended to results/mission2/m2_board.csv.
 """
 from __future__ import annotations
 import argparse, csv, os, time, zlib
@@ -17,8 +17,9 @@ from board_link import Board
 from quantise import pack
 from team_audio import clip_list, get_clip
 
-os.makedirs("results", exist_ok=True)
-LOG = "results/m2_board.csv"
+_RESULTS_DIR = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), "results", "mission2")
+os.makedirs(_RESULTS_DIR, exist_ok=True)
+LOG = os.path.join(_RESULTS_DIR, "m2_board.csv")
 
 
 def log(step, **kw):

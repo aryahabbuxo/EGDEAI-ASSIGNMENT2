@@ -14,7 +14,7 @@ if _ROOT not in sys.path:
     sys.path.insert(0, _ROOT)
 
 import label as m4_label
-import m4_loss
+from experiments.mission4 import m4_loss
 import settings
 from team_audio import CLASSES
 from tools.sim_board import SimBoard

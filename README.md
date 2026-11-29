@@ -49,26 +49,26 @@ measurements, dataset, tests, and documentation for the completed work.
 
 | Path | Description |
 |---|---|
-| `doorbell_board_starter/` | ESP32-S3 firmware and embedded feature implementation |
+| `experiments/mission1/` | Mission 1 experiment scripts |
+| `experiments/mission2/` | Mission 2 experiment scripts |
+| `experiments/mission3/` | Mission 3 feature computation experiment |
+| `experiments/mission4/` | Mission 4 packet-loss and alignment experiment |
+| `experiments/mission5/` | Mission 5 dataset shift experiment |
+| `firmware/doorbell_board_starter/` | ESP32-S3 firmware and embedded feature implementation |
+| `reference/` | Untouched starter firmware reference files |
+| `tools/` | C++ benchmark harness and board simulator |
 | `tests/` | Automated mission tests |
-| `docs/` | Mission reports, experiment records and documentation |
-| `results/` | Experimental measurements and generated result tables |
-| `plots/` | Experimental plots and visualisations |
+| `docs/` | Mission reports, experiment records and documentation (`missions/`, `methodology/`, `submission/`) |
+| `data/` | Datasets and audio pool (`speech_pool.npz`, `team05_dataset.npz`) |
+| `results/` | Experimental measurements and generated result tables (`mission1/`–`mission5/`) |
+| `plots/` | Experimental plots and visualisations (`mission1/`–`mission3/`, `mission5/`) |
 | `board_link.py` | Laptop-to-board communication utilities |
 | `classifier.py` | Classification implementation |
 | `features_np.py` | NumPy feature computation reference |
+| `label.py` | Frame labelling and dataset builder |
 | `quantise.py` | Audio quantisation utilities |
 | `team_audio.py` | Team audio and dataset utilities |
-| `mission1_run.py` | Mission 1 hardware experiment runner |
-| `mission1_feature_bandwidth.py` | Feature-return bandwidth experiment |
-| `mission1_realtime_matrix.py` | Real-time transfer experiment matrix |
-| `m2_board.py` | Mission 2 board experiment utilities |
-| `m2_study.py` | Mission 2 sampling and quantisation analysis |
-| `mission2_flash_dataset.py` | Dataset transfer and flash-storage experiment |
-| `mission2_verify_dump.py` | Flash dump verification |
-| `m3_compute.py` | Mission 3 feature computation experiment |
-| `m4_loss.py` | Mission 4 packet-loss and alignment experiment |
-| `m5_shift.py` | Mission 5 dataset shift experiment |
+| `settings.py` | Shared team configuration |
 
 ## Setup
 
@@ -77,8 +77,8 @@ measurements, dataset, tests, and documentation for the completed work.
 Python 3.10+ is recommended.
 
 ```bash
-python3 -m venv .venv
-source .venv/bin/activate
+python3 -m venv venv
+source venv/bin/activate
 pip install -r requirements.txt
 ```
 
@@ -86,6 +86,7 @@ pip install -r requirements.txt
 
 - Board: ESP32-S3 N16R8
 - Arduino IDE with ESP32 board support installed
+- Firmware sketch: `firmware/doorbell_board_starter/doorbell_board_starter.ino` (with `features.h` and `partitions.csv`)
 - Select the appropriate ESP32-S3 board configuration
 - Enable USB CDC On Boot where required by the firmware
 - Ensure the correct port is selected before uploading or running board experiments

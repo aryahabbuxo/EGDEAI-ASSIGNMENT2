@@ -7,7 +7,7 @@ import numpy as np
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 import classifier  # noqa: E402
-import m5_shift  # noqa: E402
+from experiments.mission5 import m5_shift  # noqa: E402
 from team_audio import CLASSES, clip_list  # noqa: E402
 
 

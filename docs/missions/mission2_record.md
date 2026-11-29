@@ -117,7 +117,7 @@ The filtered spectrum had a dominant remaining peak at 50 Hz.
 
 These observations were obtained from the offline analysis.
 
-The spectral analysis plots are available in `plots/m2_alias_spectra.png`, showing the 48 kHz reference, the unfiltered 8 kHz result and the filtered 8 kHz result. The SQNR comparison plot is available in `plots/m2_sqnr.png`, visualising the measured quantisation noise across the tested formats and scales. These plots complement the CSV measurements in `results/m2_alias_peaks.csv` and `results/m2_sqnr.csv`.
+The spectral analysis plots are available in `plots/mission2/m2_alias_spectra.png`, showing the 48 kHz reference, the unfiltered 8 kHz result and the filtered 8 kHz result. The SQNR comparison plot is available in `plots/mission2/m2_sqnr.png`, visualising the measured quantisation noise across the tested formats and scales. These plots complement the CSV measurements in `results/mission2/m2_alias_peaks.csv` and `results/mission2/m2_sqnr.csv`.
 
 ### 5.2 SQNR measurements
 

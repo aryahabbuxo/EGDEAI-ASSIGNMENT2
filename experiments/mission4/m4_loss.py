@@ -2,22 +2,22 @@
 m4_loss.py -- Anushka Phookan's Mission 4 ("Nothing lost") runner & loss accounting.
 
 Modes:
-    python m4_loss.py sim
+    python -m experiments.mission4.m4_loss sim
         Offline end-to-end check using tools.sim_board.SimBoard:
         - Verifies predicted counts for all 144 Team 5 clips (2,304,000 samples,
           7,200 packets, 7,199 continuous frames)
         - Runs the skip=(10, 11, 200) drop-detection test and demonstrates the
           960-sample first_sample shift when gaps are not compensated
         - Labels frames via label.py (dropping 143 boundary-straddling frames ->
-          7,056 frames = 1,176 per class) and writes results/m4_sim_<ts>.csv
+          7,056 frames = 1,176 per class) and writes results/mission4/m4_sim_<ts>.csv
 
-    python m4_loss.py board --port <USB_PORT> [--com-port <COM_PORT>] [--baud 921600]
+    python -m experiments.mission4.m4_loss board --port <USB_PORT> [--com-port <COM_PORT>] [--baud 921600]
         Live ESP32-S3 Saturday evening board slot:
         - Streams all 144 clips at speed=1.0, checks all loss counters
-        - Saves team05_dataset.npz via label.py
+        - Saves data/team05_dataset.npz via label.py
         - Runs skip=(10, 11, 200) to verify gap accounting and label-shift fix
         - Sweeps speed on USB and COM to find fastest zero-loss speed per port
-        - Writes results/m4_board_<ts>.csv
+        - Writes results/mission4/m4_board_<ts>.csv
 """
 from __future__ import annotations
 
@@ -35,7 +35,8 @@ import settings
 from team_audio import clip_list, get_clip
 
 _ROOT = os.path.dirname(os.path.abspath(__file__))
-_RESULTS_DIR = os.path.join(_ROOT, "results")
+_REPO_ROOT = os.path.dirname(os.path.dirname(_ROOT))
+_RESULTS_DIR = os.path.join(_REPO_ROOT, "results", "mission4")
 
 DEFAULT_SKIP = (10, 11, 200)
 USB_SPEED_SWEEP = [1.0, 2.0, 4.0, 8.0, 16.0, 0.0]
@@ -357,7 +358,7 @@ def _main() -> None:
     b.add_argument("--port", default=settings.USB_PORT, required=settings.USB_PORT is None, help="Native USB port")
     b.add_argument("--com-port", default=settings.COM_PORT, help="Optional COM/UART bridge port for speed sweep")
     b.add_argument("--baud", type=int, default=settings.BAUD, help="UART baud rate (default from settings.py)")
-    b.add_argument("--out", default=os.path.join(_ROOT, "team05_dataset.npz"), help="Output .npz dataset path")
+    b.add_argument("--out", default=os.path.join(_REPO_ROOT, "data", "team05_dataset.npz"), help="Output .npz dataset path")
 
     args = ap.parse_args()
     if args.mode == "sim":

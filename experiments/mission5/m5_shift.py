@@ -1,11 +1,11 @@
 """
 m5_shift.py -- Module 2, Mission 5: laptop against board (domain shift).
 
-    python m5_shift.py board --port /dev/cu.usbmodem101
+    python -m experiments.mission5.m5_shift board --port /dev/cu.usbmodem101
         Streams all 144 Team 5 clips once per setting with features on, at speed=1, and saves the
-        board's raw feature frames to results/m5_board_<setting>.npz.
+        board's raw feature frames to results/mission5/m5_board_<setting>.npz.
 
-    python m5_shift.py analyse
+    python -m experiments.mission5.m5_shift analyse
         Offline, from those files:
         * laptop features: features_np.py on the ORIGINAL float32 clips (16 kHz, filter on;
           for the 8 kHz setting, 8 kHz clips with the filter on)
@@ -35,8 +35,9 @@ import settings
 from team_audio import CLASSES, clip_list, get_clip
 
 _ROOT = os.path.dirname(os.path.abspath(__file__))
-_RESULTS = os.path.join(_ROOT, "results")
-_PLOTS = os.path.join(_ROOT, "plots")
+_REPO_ROOT = os.path.dirname(os.path.dirname(_ROOT))
+_RESULTS = os.path.join(_REPO_ROOT, "results", "mission5")
+_PLOTS = os.path.join(_REPO_ROOT, "plots", "mission5")
 
 
 @dataclass(frozen=True)

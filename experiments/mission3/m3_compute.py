@@ -2,7 +2,7 @@
 m3_compute.py -- Arya Habbu's end-to-end Mission 3 verification & board runner.
 
 Supports three modes:
-    python m3_compute.py verify
+    python -m experiments.mission3.m3_compute verify
         Offline end-to-end verification (no hardware required):
         - Compiles C++ starter & fast features.h harnesses with g++
         - Tests NumPy features() vs both C++ binaries on ALL 144 Team 5 clips
@@ -10,12 +10,12 @@ Supports three modes:
         - Verifies worst-case error <= 0.05 dB everywhere
         - Benchmarks laptop C++ compute_us before vs after & saves CSVs + plots
 
-    python m3_compute.py sim
+    python -m experiments.mission3.m3_compute sim
         Runs the full board-streaming workflow (starter vs fast lag, speed sweep,
         25ms/10ms, 13 MFCCs) against tools.sim_board.SimBoard (backed by the
-        compiled C++ features.h binaries) and writes results/m3_sim_<date>.csv.
+        compiled C++ features.h binaries) and writes results/mission3/m3_sim_<date>.csv.
 
-    python m3_compute.py board --port COM12 [--com-port COM11] [--phase starter|fast|all]
+    python -m experiments.mission3.m3_compute board --port COM12 [--com-port COM11] [--phase starter|fast|all]
         Runs the live ESP32-S3 Mission 3 experiments (Friday & Saturday board slots),
         compares returned board features against NumPy on the exact same quantised
         samples (asserting <= 0.05 dB), sweeps speed with feat=False/True, tests
@@ -43,9 +43,10 @@ import settings
 from team_audio import CLASSES, CLIPS_PER_CLASS, clip_list, get_clip
 
 _ROOT = os.path.dirname(os.path.abspath(__file__))
-_RESULTS_DIR = os.path.join(_ROOT, "results")
-_PLOTS_DIR = os.path.join(_ROOT, "plots")
-_TOOLS_DIR = os.path.join(_ROOT, "tools")
+_REPO_ROOT = os.path.dirname(os.path.dirname(_ROOT))
+_RESULTS_DIR = os.path.join(_REPO_ROOT, "results", "mission3")
+_PLOTS_DIR = os.path.join(_REPO_ROOT, "plots", "mission3")
+_TOOLS_DIR = os.path.join(_REPO_ROOT, "tools")
 
 
 def _today_tag() -> str:
